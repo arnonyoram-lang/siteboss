@@ -4308,7 +4308,9 @@ var ALL_FEATURES=[
   {k:'messages',he:'הודעות מהמשרד',ar:'رسائل المكتب',def:true},
   {k:'supervisorApproval',he:'אישור פיקוח ביומן',ar:'مصادقة المشرف',def:false},
   {k:'safetyStages',he:'שאלות בטיחות לפי שלב',ar:'أسئلة سلامة حسب المرحلة',def:false},
-  {k:'customTrades',he:'הוספת מקצוע ביומן',ar:'إضافة مهنة',def:false}
+  {k:'customTrades',he:'הוספת מקצוע ביומן',ar:'إضافة مهنة',def:false},
+  // עוזר חכם — כבוי מ-29.10.2026: מ-2.11.2026 Firebase חוסם AI Logic בלי App Check (לא מותקן). לא ב-admin בכוונה, שהפריסט 'מלא' לא ידליק
+  {k:'modExpert',he:'עוזר חכם',ar:'مساعد ذكي',def:false}
 ];
 function featDefault(k){for(var i=0;i<ALL_FEATURES.length;i++)if(ALL_FEATURES[i].k===k)return ALL_FEATURES[i].def;return false;}
 function featAvailable(k){var f=APP.features||{};return (f[k]!==undefined)?!!f[k]:featDefault(k);} // זמינות (בעלים/ברירת מחדל)
@@ -4328,6 +4330,7 @@ function applyFeatures(){
   var hc=document.getElementById('home-mod-contractors');if(hc)hc.style.display=isFeatureOn('modContractors')?'':'none';
   var hpm=document.getElementById('home-mod-permits');if(hpm)hpm.style.display=isFeatureOn('modPermits')?'':'none';
   var heq=document.getElementById('home-mod-equipment');if(heq)heq.style.display=isFeatureOn('modEquipment')?'':'none';
+  var hex=document.getElementById('home-mod-expert');if(hex)hex.style.display=isFeatureOn('modExpert')?'':'none';
   if(typeof updateReminderBadge==='function')updateReminderBadge();
   updateMsgBanner();
   var act=document.querySelector('.screen.active');

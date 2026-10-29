@@ -112,7 +112,9 @@
 ## תהליך עבודה
 1. ערוך `siteboss.html`. 2. `cp siteboss.html index.html`. 3. בדוק ב-preview (פורט 3456) שאין שגיאות console. 4. commit + push למאסטר. הודעות commit בעברית.
 
-## עוזר חכם (שכבת מומחי-AI) — שלב 1 בנוי
+## עוזר חכם (שכבת מומחי-AI) — שלב 1 בנוי, **מוסתר מ-29.10.2026**
+- **מוסתר (29.10.2026, החלטת יורם "לא צריך את העוזר החכם כרגע"):** Firebase שלח (מייל 6.10, "Enforce Firebase App Check…") שמ-**2.11.2026** כל בקשה ל-AI Logic בלי טוקן App Check נחסמת, בלי אפשרות לבטל. App Check **לא מותקן** → העוזר היה מפסיק לענות. הפתרון: `modExpert` נוסף ל-`ALL_FEATURES` עם `def:false` + שורה ב-`applyFeatures` → `home-mod-expert` מוסתר לכולם, וגם לא מופיע ברשימת ההסתרה בהגדרות. **בכוונה לא נוסף ל-`ADV_FEATURES`/פריסטים ב-`admin.html`** (שהפריסט 'מלא' לא ידליק כפתור שבור). הקוד של המסך והמודל נשאר כמו שהוא.
+  - **להחזיר:** (1) יורם רושם את אפליקציית הווב ב-App Check בקונסול עם מפתח reCAPTCHA Enterprise לדומיין `arnonyoram-lang.github.io`; (2) `initializeAppCheck` על האינסטנס `dkAI` (לא על הראשי) לפני `getAI`, עם `firebasejs/11.10.0/firebase-app-check.js`; (3) לבדוק שאין התנגשות עם `RecaptchaVerifier` של אימות ה-SMS; (4) להוסיף `modExpert` ל-`ADV_FEATURES` או להחליף ל-`def:true`.
 - מקור-אמת מיובא מ"עוזר מנהל" (`lib/skills.ts`+`lib/experts.ts`). מסך `s-expert`, כפתור בית `home-mod-expert`.
 - 9 מומחים (`DK_SKILLS`): documents(כולל SOP), risk, summary(כולל meeting→actions), premortem, decision, contract, negotiation, hr(כולל hiring-kit), collection.
 - ניתוב לפי כוונה: `pickExpertDK(text)` (ניקוד מילות-מפתח, מילה שלמה×3). צ'יפים לבחירה ידנית (`expChip`).
