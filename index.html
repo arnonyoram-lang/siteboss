@@ -536,6 +536,8 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
   </div>
   <div class="screen-body">
     <button class="btn btn-green" style="margin-bottom:14px;" onclick="showScreen('s-onboard-new')"><span data-t="obAddBtn"></span></button>
+    <!-- חיפוש לפי תעודת זהות / דרכון או שם — התאמה מלאה לתעודה מציגה מיד את מצב ההדרכות -->
+    <div id="ob-search-wrap" style="margin-bottom:12px;"><input id="ob-search" type="search" autocomplete="off" data-tp="obSearchPh" oninput="APP.obPage=1;renderOnboardList()"></div>
     <div class="card"><div class="card-title" data-t="obListTitle"></div><div id="ob-list"></div></div>
   </div>
 </div>
@@ -549,6 +551,13 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
   </div>
   <div class="screen-body">
     <div class="card"><div class="card-title" data-t="obTypeTitle"></div><div class="stage-chips" id="ob-type-chips"></div></div>
+    <!-- תעודת זהות / דרכון — ראשון בטופס: אם העובד כבר קיים, הוא קופץ מיד עם מצב ההדרכות שלו (obIdLookup) -->
+    <div class="card">
+      <div class="card-title">🪪 <span id="ob-permit-title"></span></div>
+      <div style="font-size:12px;color:var(--sub);margin-bottom:8px;" data-t="obIdHint"></div>
+      <input id="ob-permit" type="text" autocomplete="off" oninput="obIdLookup()">
+      <div id="ob-id-match"></div>
+    </div>
     <div class="card"><div class="card-title" data-t="obName"></div><input id="ob-name" type="text" data-tp="obNamePh"></div>
     <div class="card">
       <div class="card-title">📸 <span data-t="obFace"></span></div>
@@ -563,7 +572,6 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
       <input id="ob-contractor" type="text" list="ob-contractor-list" data-tp="obContractorPh">
       <datalist id="ob-contractor-list"></datalist>
     </div>
-    <div class="card"><div class="card-title"><span id="ob-permit-title"></span></div><input id="ob-permit" type="text"></div>
     <div class="card">
       <div class="card-title"><span id="ob-permit-photo-title"></span></div>
       <div class="photos-grid" id="ob-photo-grid" style="grid-template-columns:1fr;"></div>
@@ -1208,6 +1216,10 @@ saveAndSend:'שמור ← שלח לקבלן',btnDone:'✅ בוצע',btnProgress:
 fixBtn:'🔧 סמן כתוקן',fixTitle:'פרטי התיקון',
 fixBy:'מי ביצע את התיקון',fixByPlaceholder:'שם הקבלן / פועל שתיקן',
 photoRep:'החלף',photoRepLong:'החלף בצילום חדש',obeDocHint:'תעודה או רישיון חדשים? לחץ "החלף בצילום חדש" ועדכן את התוקף.',obeSetExp:'עדכן את תאריך התוקף של התעודה החדשה',
+obIdHint:'הקלד את מספר התעודה — אם העובד כבר במערכת, הוא יופיע כאן מיד עם מצב ההדרכות שלו',obExists:'✋ העובד כבר קיים במערכת',obFound:'🔎 נמצא עובד',obOpenCard:'פתח כרטיס עובד',obOnboardedOn:'נקלט ב-',
+obTrainOk:'הדרכת בטיחות בתוקף עד ',obTrainSoonDays:' — נשארו {n} ימים, כדאי לתאם הדרכה תקופתית',obTrainExp:'הדרכת הבטיחות פגה ב-',obTrainNeed:' — צריך הדרכה תקופתית',obTrainShortOk:'הדרכה בתוקף עד ',obTrainShortExp:'הדרכה פגה ב-',obTrainRecent:'הדרכות אחרונות',obTrainInitial:'קליטה ותדריך בטיחות',pbLastShort:'תקופתית אחרונה ',
+obHeightNone:'אין אישור עבודה בגובה',obHeightNoDate:'אישור עבודה בגובה (בלי תאריך תוקף)',obHeightValid:'אישור עבודה בגובה בתוקף עד ',obHeightExpired:'אישור העבודה בגובה פג ב-',
+obSearchPh:'🔎 חיפוש לפי תעודת זהות / דרכון או שם',obSearchNone:'לא נמצא עובד — אפשר לקלוט אותו כעובד חדש',obDupConfirm:'עובד עם אותה תעודה כבר קיים: {n}.\nלקלוט אותו שוב כעובד חדש?',
 fixWhen:'תאריך ושעת התיקון',fixPhoto:'תמונה של התיקון (מומלץ)',takePhoto:'צלם',
 fixNotes:'הערות נוספות',fixNotesPlaceholder:'כל פרט נוסף רלוונטי...',
 confirmFix:'✅ אשר — סמן כטופל',
@@ -1345,6 +1357,10 @@ saveAndSend:'احفظ ← أرسل للمقاول',btnDone:'✅ منجز',btnPro
 fixBtn:'🔧 سجّل الإصلاح',fixTitle:'تفاصيل الإصلاح',
 fixBy:'من أجرى الإصلاح',fixByPlaceholder:'اسم المقاول / العامل الذي أصلح',
 photoRep:'استبدال',photoRepLong:'استبدال بصورة جديدة',obeDocHint:'شهادة أو رخصة جديدة؟ اضغط "استبدال بصورة جديدة" وحدّث تاريخ الصلاحية.',obeSetExp:'حدّث تاريخ صلاحية الشهادة الجديدة',
+obIdHint:'اكتب رقم الهوية — إذا كان العامل موجوداً في النظام سيظهر هنا فوراً مع حالة تدريباته',obExists:'✋ العامل موجود في النظام',obFound:'🔎 تم العثور على عامل',obOpenCard:'فتح بطاقة العامل',obOnboardedOn:'استُقبل في ',
+obTrainOk:'تدريب السلامة ساري حتى ',obTrainSoonDays:' — بقي {n} يوماً، يُفضَّل ترتيب تدريب دوري',obTrainExp:'انتهت صلاحية تدريب السلامة في ',obTrainNeed:' — يلزم تدريب دوري',obTrainShortOk:'التدريب ساري حتى ',obTrainShortExp:'انتهى التدريب في ',obTrainRecent:'آخر التدريبات',obTrainInitial:'الاستقبال وتعليمات السلامة',pbLastShort:'آخر تدريب دوري ',
+obHeightNone:'لا يوجد تصريح عمل على ارتفاع',obHeightNoDate:'تصريح عمل على ارتفاع (بدون تاريخ صلاحية)',obHeightValid:'تصريح العمل على ارتفاع ساري حتى ',obHeightExpired:'انتهى تصريح العمل على ارتفاع في ',
+obSearchPh:'🔎 بحث حسب رقم الهوية / الجواز أو الاسم',obSearchNone:'لم يُعثر على عامل — يمكن استقباله كعامل جديد',obDupConfirm:'يوجد عامل بنفس رقم الهوية: {n}.\nاستقباله مرة أخرى كعامل جديد؟',
 fixWhen:'تاريخ ووقت الإصلاح',fixPhoto:'صورة الإصلاح (مُوصى به)',takePhoto:'التقط صورة',
 fixNotes:'ملاحظات إضافية',fixNotesPlaceholder:'أي تفاصيل إضافية ذات صلة...',
 confirmFix:'✅ أكّد — سجّل كمُعالَج',
@@ -2647,6 +2663,7 @@ var _obLang='ar',_obType='foreign',_obPhoto=null,_obHeightPhoto=null,obSignPad=n
 function initOnboard(){
   _obLang='ar';_obType='foreign';_obPhoto=null;_obHeightPhoto=null;_obFace=null;
   document.getElementById('ob-name').value='';document.getElementById('ob-permit').value='';
+  var _im=document.getElementById('ob-id-match');if(_im)_im.innerHTML='';
   document.getElementById('ob-phone').value='';document.getElementById('ob-contractor').value='';
   obFillContractors();renderObFace();
   var he=document.getElementById('ob-height-exp');if(he)he.value='';
@@ -2660,7 +2677,7 @@ function renderObType(){
   var ch=document.getElementById('ob-type-chips');
   if(ch)ch.innerHTML='<div class="stage-chip'+(!isr?' on':'')+'" onclick="selObType(\'foreign\')">🌍 '+T('obTypeForeign')+'</div><div class="stage-chip'+(isr?' on':'')+'" onclick="selObType(\'israeli\')">🇮🇱 '+T('obTypeIsraeli')+'</div>';
   var pt=document.getElementById('ob-permit-title');if(pt)pt.textContent=isr?T('obDocIsraeli'):T('obPermit');
-  var pi=document.getElementById('ob-permit');if(pi)pi.placeholder=isr?T('obDocIsraeliPh'):T('obPermitPh');
+  var pi=document.getElementById('ob-permit');if(pi){pi.placeholder=isr?T('obDocIsraeliPh'):T('obPermitPh');pi.inputMode=isr?'numeric':'text';}   // ת"ז = ספרות; דרכון יכול לכלול אותיות
   var pp=document.getElementById('ob-permit-photo-title');if(pp)pp.textContent=isr?T('obDocIsraeliPhoto'):T('obPermitPhoto');
   var lc=document.getElementById('ob-lang-card');if(lc)lc.style.display=isr?'none':'';
 }
@@ -2897,6 +2914,9 @@ function saveOnboard(){
   if(!obSignPad||obSignPad.isEmpty()){toast(T('obNeedSign'));return;}
   var phone=document.getElementById('ob-phone').value.trim();
   if(!obPhoneOk(phone)){toast(T('obPhoneBad'));return;}
+  // אותה תעודה כבר במערכת — לשאול לפני שנוצר כפל (בדרך כלל עדיף הדרכה תקופתית לעובד הקיים)
+  var _dup=obFindById(document.getElementById('ob-permit').value);
+  if(_dup.length&&!confirm(T('obDupConfirm').replace('{n}',_dup[0].name||'')))return;
   if(!dkOnce('ob'))return;
   var s=APP.settings||{};
   var entry={id:Date.now(),ts:Date.now(),date:new Date().toISOString(),name:name,workerType:_obType,
@@ -2940,7 +2960,11 @@ function viewOnboard(id){
   if(e.signature){h+='<div class="card"><div class="card-title">'+T('obSignTitle')+'</div><img src="'+e.signature+'" style="height:70px;background:#fff;border:1px solid var(--border);border-radius:8px;"></div>';}
   // הדרכות תקופתיות — אחרי ההדרכה הראשונית; כל הדרכה עם תאריך וחתימת העובד, בלי הגבלה
   var tr=trainingsOf(e.id);
+  var _ti=obTrainInfo(e,tr.length?tr[0].date:''),_hi=obHeightInfo(e);
   h+='<div class="card"><div class="card-title">🗓️ '+T('pbTitle')+(tr.length?' ('+tr.length+')':'')+'</div>';
+  // מצב ההדרכה (12 חודשים מההדרכה האחרונה) ואישור העבודה בגובה — מה שמנהל העבודה צריך לראות מיד
+  if(_ti.long)h+='<div style="font-weight:800;color:'+_ti.color+';margin-bottom:4px;">'+_ti.icon+' '+_ti.long+'</div>';
+  h+='<div style="font-size:13.5px;font-weight:700;color:'+_hi.color+';margin-bottom:8px;">'+_hi.text+'</div>';
   if(!tr.length)h+='<div style="font-size:13px;color:var(--sub);">'+T('pbNone')+'</div>';
   tr.forEach(function(t){var sg=dkImg(t.sign);
     h+='<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">'
@@ -3014,17 +3038,87 @@ function savePeriodicBrief(){
   closeModal('modal-periodic');toast(T('pbSaved'),3000);
   viewOnboard(w.id);
 }
+// ===================== איתור עובד לפי תעודת זהות + תוקף הדרכות (11.12.2026) =====================
+// בקשת יורם: מקלידים ת"ז של עובד שמגיע — אם הוא כבר במערכת הוא קופץ מיד, ורואים אם ההדרכות שלו בתוקף.
+// ההדרכה האחרונה = הקליטה (תדריך + חתימה) או ההדרכה התקופתית האחרונה, המאוחרת מביניהן.
+// תוקף: לפי תקנות ארגון הפיקוח על העבודה (מסירת מידע והדרכת עובדים) — הדרכה לפחות פעם בשנה.
+var DK_TRAIN_MONTHS=12;
+// מספר תעודה מנורמל להשוואה: בלי רווחים/מקפים, אותיות גדולות, ובמספר ספרות בלבד — בלי אפסים מובילים (012345678 = 12345678)
+function obIdNorm(s){var v=String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');if(/^\d+$/.test(v))v=v.replace(/^0+/,'');return v;}
+function obFindById(q,list){var n=obIdNorm(q);if(n.length<4)return [];return (list||getOnboarded()).filter(function(e){return e.permit&&obIdNorm(e.permit)===n;});}
+function obMatches(e,q){
+  var n=obIdNorm(q),ql=String(q||'').trim().toLowerCase();
+  return (n&&e.permit&&obIdNorm(e.permit).indexOf(n)>=0)||(ql&&e.name&&String(e.name).toLowerCase().indexOf(ql)>=0);
+}
+function obLastPbMap(){var m={};getTrainings().forEach(function(t){if(t&&t.date&&(!m[t.workerId]||t.date>m[t.workerId]))m[t.workerId]=t.date;});return m;}
+function _ymdAddMonths(ymd,mo){var p=String(ymd).slice(0,10).split('-');return isoDate(new Date(+p[0],+p[1]-1+mo,+p[2]));}
+// מצב ההדרכה של עובד: {last, until, stage, color, icon, short, long}. lastPb = תאריך ההדרכה התקופתית האחרונה (אם כבר חושב)
+function obTrainInfo(w,lastPb){
+  if(lastPb===undefined){var tr=trainingsOf(w.id);lastPb=tr.length?tr[0].date:'';}
+  var obDate=w.ts?isoDate(new Date(w.ts)):'';
+  var last=(lastPb&&lastPb>obDate)?lastPb:obDate;
+  if(!last)return {last:'',until:'',stage:'none',color:'var(--sub)',icon:'❔',short:'',long:''};
+  var until=_ymdAddMonths(last,DK_TRAIN_MONTHS),st=expStage(until),d=pbFmtDate(until);
+  if(st==='expired')return {last:last,until:until,stage:st,color:'var(--red)',icon:'🔴',short:T('obTrainShortExp')+d,long:T('obTrainExp')+d+T('obTrainNeed')};
+  if(st==='alert1'||st==='alert2')return {last:last,until:until,stage:st,color:'var(--orange)',icon:'⚠️',short:T('obTrainShortOk')+d,long:T('obTrainOk')+d+T('obTrainSoonDays').replace('{n}',expDaysLeft(until))};
+  return {last:last,until:until,stage:st,color:'var(--green)',icon:'✅',short:T('obTrainShortOk')+d,long:T('obTrainOk')+d};
+}
+// אישור עבודה בגובה: בתוקף / פג / בלי תאריך / אין
+function obHeightInfo(w){
+  if(w.heightExp){var st=expStage(w.heightExp),d=pbFmtDate(w.heightExp);
+    if(st==='expired')return {color:'var(--red)',text:'🔴 '+T('obHeightExpired')+d};
+    return {color:(st==='alert1'||st==='alert2')?'var(--orange)':'var(--green)',text:'🪜 '+T('obHeightValid')+d};}
+  if(w.heightPhoto||w.heightPhotoRef)return {color:'var(--sub)',text:'🪜 '+T('obHeightNoDate')};
+  return {color:'var(--sub)',text:'🪜 '+T('obHeightNone')};
+}
+// כרטיס "העובד כבר קיים" / "נמצא עובד": פרטים, מצב ההדרכה, ההדרכות האחרונות, אישור גובה, ופעולות
+function obStatusCard(e,mode){
+  var ar=APP.lang==='ar',isr=e.workerType==='israeli',tr=trainingsOf(e.id),ti=obTrainInfo(e,tr.length?tr[0].date:''),hi=obHeightInfo(e);
+  var obDay=e.ts?pbFmtDate(isoDate(new Date(e.ts))):'';
+  var h='<div style="border:2px solid var(--accent);border-radius:12px;padding:12px;margin:10px 0;background:var(--surface);">'
+    +'<div style="font-weight:800;color:var(--accent);margin-bottom:8px;">'+T(mode==='exists'?'obExists':'obFound')+'</div>'
+    +'<div style="display:flex;align-items:center;gap:10px;">'
+    +(e.facePhoto?'<img src="'+e.facePhoto+'" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--border);">':'<span style="font-size:28px;">'+(isr?'🇮🇱':'🌍')+'</span>')
+    +'<div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:17px;">'+esc(e.name||'')+'</div>'
+    +'<div style="font-size:12.5px;color:var(--sub);">'+(e.permit?'🪪 <span dir="ltr">'+esc(e.permit)+'</span> · ':'')+(e.contractor?'🏗️ '+esc(e.contractor)+' · ':'')+T('obOnboardedOn')+obDay+'</div></div></div>'
+    +'<div style="margin-top:10px;font-weight:800;color:'+ti.color+';">'+ti.icon+' '+ti.long+'</div>'
+    +'<div style="margin-top:4px;font-size:13.5px;font-weight:700;color:'+hi.color+';">'+hi.text+'</div>';
+  // ההדרכות האחרונות — עד 3, והקליטה עצמה אם יש מקום
+  var rows=tr.slice(0,3).map(function(t){return '📅 '+esc(pbFmtDate(t.date))+(t.by?' · '+esc(t.by):'')+(t.notes?' · '+esc(t.notes):'');});
+  if(rows.length<3&&obDay)rows.push('📅 '+obDay+' · '+T('obTrainInitial'));
+  h+='<div style="margin-top:8px;font-size:12.5px;color:var(--sub);"><div style="font-weight:700;">'+T('obTrainRecent')+'</div>'+rows.map(function(r){return '<div>'+r+'</div>';}).join('')+'</div>'
+    +'<div style="display:flex;gap:8px;margin-top:10px;">'
+    +'<button type="button" class="btn btn-outline btn-sm" style="flex:1;padding:0 8px;" onclick="viewOnboard('+e.id+')">'+T('obOpenCard')+'</button>'
+    +'<button type="button" class="btn btn-green btn-sm" style="flex:1;padding:0 8px;" onclick="openPeriodicBrief('+e.id+')">➕ '+T('pbAdd')+'</button>'
+    +'</div></div>';
+  return h;
+}
+// בקליטת עובד: בכל הקלדה בשדה התעודה — אם יש עובד עם אותה תעודה, הוא מוצג מיד
+function obIdLookup(){
+  var box=document.getElementById('ob-id-match');if(!box)return;
+  var m=obFindById(document.getElementById('ob-permit').value);
+  box.innerHTML=m.slice(0,3).map(function(e){return obStatusCard(e,'exists');}).join('');
+}
 function renderOnboardList(){
-  var el=document.getElementById('ob-list');var list=getOnboarded();
-  if(!list.length){el.innerHTML='<div style="text-align:center;padding:24px;color:var(--sub);">'+T('obEmpty')+'</div>';return;}
-  var lastPb={};getTrainings().forEach(function(t){if(t&&t.date&&(!lastPb[t.workerId]||t.date>lastPb[t.workerId]))lastPb[t.workerId]=t.date;});
-  var PAGE=20;var shown=Math.min((APP.obPage||1)*PAGE,list.length);var h='';list.slice(0,shown).forEach(function(e){
+  var el=document.getElementById('ob-list');var all=getOnboarded();
+  var sw=document.getElementById('ob-search-wrap');if(sw)sw.style.display=all.length?'':'none';
+  if(!all.length){el.innerHTML='<div style="text-align:center;padding:24px;color:var(--sub);">'+T('obEmpty')+'</div>';return;}
+  var lastPb=obLastPbMap();
+  // חיפוש: התאמה מלאה לתעודה → כרטיס עם מצב ההדרכות למעלה; שאר ההתאמות (חלק מהתעודה / שם) — שורות רגילות
+  var sb=document.getElementById('ob-search'),q=sb?sb.value.trim():'',list=all,h='';
+  if(q){
+    var exact=obFindById(q,all);
+    exact.forEach(function(e){h+=obStatusCard(e,'found');});
+    list=all.filter(function(e){return exact.indexOf(e)<0&&obMatches(e,q);});
+    if(!exact.length&&!list.length){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--sub);">'+T('obSearchNone')+'</div>';return;}
+  }
+  var PAGE=20;var shown=Math.min((APP.obPage||1)*PAGE,list.length);list.slice(0,shown).forEach(function(e){
     var meta=(e.workerType==='israeli')?T('obTypeIsraeli'):(T('obLangLabel')+obLangLabel(e.lang));
     if(e.contractor)meta='🏗️ '+esc(e.contractor)+' · '+meta;
     h+='<div onclick="viewOnboard('+e.id+')" style="display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--border);cursor:pointer;">'
       +(e.facePhoto?'<img src="'+e.facePhoto+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;">':'<span style="font-size:22px;">'+(e.workerType==='israeli'?'🇮🇱':'🌍')+'</span>')
       +'<div style="flex:1;min-width:0;"><div style="font-weight:700;">'+esc(e.name)+'</div><div style="font-size:12px;color:var(--sub);">'+meta+(e.permit?' · '+esc(e.permit):'')+' · '+new Date(e.ts).toLocaleDateString('he-IL')+'</div>'
-      +(lastPb[e.id]?'<div style="font-size:12px;margin-top:3px;color:var(--sub);">🗓️ '+T('pbLast')+pbFmtDate(lastPb[e.id])+'</div>':'')
+      +(function(ti){return ti.short?'<div style="font-size:12px;margin-top:3px;color:'+ti.color+';font-weight:700;">'+ti.icon+' '+ti.short+(lastPb[e.id]?' · '+T('pbLastShort')+pbFmtDate(lastPb[e.id]):'')+'</div>':'';})(obTrainInfo(e,lastPb[e.id]||''))
       +((e.heightPhoto||e.heightPhotoRef)?'<div style="font-size:12px;margin-top:3px;color:'+(function(st){return st==='expired'?'var(--red)':st==='soon'?'var(--orange)':'var(--green)';})(eqExpStatus(e.heightExp))+';font-weight:700;">🪜 '+T('obHeightShort')+(e.heightExp?' · '+esc(e.heightExp):'')+'</div>':'')
       +'</div>'
       +'<span style="color:var(--sub);font-size:22px;flex-shrink:0;">'+(APP.lang==='ar'?'‹':'›')+'</span>'
