@@ -99,6 +99,9 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
 .photo-add{border:2px dashed var(--border);border-radius:10px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--bg);gap:4px;color:var(--sub);font-size:12px;font-weight:600;}
 .photo-add-icon{font-size:28px;}
 .photo-del{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:rgba(231,76,60,.85);color:white;border:none;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+/* החלפת תמונה בצילום חדש — פס בתחתית התמונה (לא מתנגש ב-× שלמעלה) */
+.photo-rep{position:absolute;bottom:0;left:0;right:0;min-height:30px;margin:0;display:flex;align-items:center;justify-content:center;gap:4px;background:rgba(10,26,47,.78);color:#fff;border:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.photo-rep:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .defect-card{border-radius:14px;border:1px solid var(--border);padding:14px;margin-bottom:10px;background:white;}
 .sev-urgent{border-right:4px solid var(--red);}
 .sev-normal{border-right:4px solid var(--orange);}
@@ -881,6 +884,8 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
   </div>
 </div>
 
+<!-- שדה קובץ משותף להחלפת תמונה קיימת ברשימת תמונות (יומן/ליקוי/אירוע) — dkReplaceStart -->
+<input type="file" id="dk-rep-input" accept="image/*" style="display:none" onchange="dkReplaceFile(event)">
 <!-- SUPERVISOR APPROVAL MODAL -->
 <!-- עריכת פרטי עובד: תמונה, טלפון, קבלן (גם לעובדים שנקלטו לפני שהשדות נוספו) -->
 <div class="modal-overlay hidden" id="modal-ob-edit">
@@ -899,6 +904,24 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
     <div class="form-group">
       <label>🏗️ <span data-t="obContractor"></span></label>
       <input id="obe-contractor" type="text" list="ob-contractor-list" data-tp="obContractorPh">
+    </div>
+    <!-- מסמכים: אישור עבודה/דרכון ותעודת עבודה בגובה — תעודה חדשה מחליפה את הישנה בצילום חדש -->
+    <div style="font-size:12px;color:var(--sub);margin:4px 0 10px;" data-t="obeDocHint"></div>
+    <div class="form-group">
+      <label id="obe-permit-title"></label>
+      <input id="obe-permit" type="text">
+    </div>
+    <div class="form-group">
+      <label id="obe-permit-photo-title"></label>
+      <div class="photos-grid" id="obe-permit-grid" style="grid-template-columns:1fr;"></div>
+      <input type="file" id="obe-permit-input" accept="image/*" style="display:none" onchange="handleObeDoc(event,'permit')">
+    </div>
+    <div class="form-group">
+      <label>🪜 <span data-t="obHeightTitle"></span></label>
+      <div class="photos-grid" id="obe-height-grid" style="grid-template-columns:1fr;"></div>
+      <input type="file" id="obe-height-input" accept="image/*" style="display:none" onchange="handleObeDoc(event,'height')">
+      <label style="margin-top:10px;display:block;" data-t="obHeightExp"></label>
+      <input id="obe-height-exp" type="date">
     </div>
     <div class="modal-actions">
       <button class="btn btn-gray" style="flex:1" onclick="closeModal('modal-ob-edit')"><span data-t="cancel"></span></button>
@@ -1065,10 +1088,12 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
     </div>
     <div class="form-group">
       <label data-t="fixPhoto"></label>
+      <div id="sf-photo-wrap">
       <label class="photo-add-btn">
         <input type="file" accept="image/*" style="display:none" onchange="handleSafetyFixPhoto(this)">
         📷 <span data-t="takePhoto"></span>
       </label>
+      </div>
       <div id="sf-photo-preview" style="margin-top:8px;"></div>
     </div>
     <div class="form-group">
@@ -1182,6 +1207,7 @@ defSeverity:'חומרה',sevUrgent:'🔴 דחוף',sevNormal:'🟠 רגיל',sev
 saveAndSend:'שמור ← שלח לקבלן',btnDone:'✅ בוצע',btnProgress:'⏳ בטיפול',btnWA:'📲 וואטסאפ',msgNewBadge:'חדש',defReopen:'↩ פתח מחדש',
 fixBtn:'🔧 סמן כתוקן',fixTitle:'פרטי התיקון',
 fixBy:'מי ביצע את התיקון',fixByPlaceholder:'שם הקבלן / פועל שתיקן',
+photoRep:'החלף',photoRepLong:'החלף בצילום חדש',obeDocHint:'תעודה או רישיון חדשים? לחץ "החלף בצילום חדש" ועדכן את התוקף.',obeSetExp:'עדכן את תאריך התוקף של התעודה החדשה',
 fixWhen:'תאריך ושעת התיקון',fixPhoto:'תמונה של התיקון (מומלץ)',takePhoto:'צלם',
 fixNotes:'הערות נוספות',fixNotesPlaceholder:'כל פרט נוסף רלוונטי...',
 confirmFix:'✅ אשר — סמן כטופל',
@@ -1318,6 +1344,7 @@ defSeverity:'الأهمية',sevUrgent:'🔴 عاجل',sevNormal:'🟠 عادي'
 saveAndSend:'احفظ ← أرسل للمقاول',btnDone:'✅ منجز',btnProgress:'⏳ قيد المعالجة',btnWA:'📲 واتساب',msgNewBadge:'جديد',defReopen:'↩ إعادة فتح',
 fixBtn:'🔧 سجّل الإصلاح',fixTitle:'تفاصيل الإصلاح',
 fixBy:'من أجرى الإصلاح',fixByPlaceholder:'اسم المقاول / العامل الذي أصلح',
+photoRep:'استبدال',photoRepLong:'استبدال بصورة جديدة',obeDocHint:'شهادة أو رخصة جديدة؟ اضغط "استبدال بصورة جديدة" وحدّث تاريخ الصلاحية.',obeSetExp:'حدّث تاريخ صلاحية الشهادة الجديدة',
 fixWhen:'تاريخ ووقت الإصلاح',fixPhoto:'صورة الإصلاح (مُوصى به)',takePhoto:'التقط صورة',
 fixNotes:'ملاحظات إضافية',fixNotesPlaceholder:'أي تفاصيل إضافية ذات صلة...',
 confirmFix:'✅ أكّد — سجّل كمُعالَج',
@@ -2133,7 +2160,7 @@ function selIncType(k){_incType=k;renderIncTypes();}
 function handleIncPhotos(e){var fs=e.target.files;for(var i=0;i<fs.length;i++){(function(f){var r=new FileReader();r.onload=function(ev){dkAddPhoto(function(){return _incPhotos;},ev.target.result,renderIncPhotos);};r.readAsDataURL(f);})(fs[i]);}e.target.value='';}
 function renderIncPhotos(){
   var g=document.getElementById('inc-photos-grid');if(!g)return;var h='';
-  for(var i=0;i<_incPhotos.length;i++)h+='<div class="photo-thumb"><img src="'+_incPhotos[i]+'"><button class="photo-del" onclick="_incPhotos.splice('+i+',1);renderIncPhotos()">×</button></div>';
+  for(var i=0;i<_incPhotos.length;i++)h+='<div class="photo-thumb"><img src="'+_incPhotos[i]+'"><button class="photo-del" onclick="_incPhotos.splice('+i+',1);renderIncPhotos()">×</button>'+dkRepBtn('inc',i)+'</div>';
   h+='<div class="photo-add" onclick="document.getElementById(\'inc-photo-input\').click()"><span class="photo-add-icon">📷</span><span>+</span></div>';
   g.innerHTML=h;
 }
@@ -2750,21 +2777,87 @@ function obFillContractors(){
 function obFaceHtml(src,delJs,inputId){
   return src
     ?'<div style="position:relative;width:110px;height:110px;"><img src="'+src+'" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:2px solid var(--border);"><button class="photo-del" onclick="'+delJs+'">×</button></div>'
+      +'<button type="button" class="btn btn-gray btn-sm" style="margin-top:8px;" onclick="document.getElementById(\''+inputId+'\').click()">📷 '+T('photoRepLong')+'</button>'
     :'<div class="photo-add" style="width:110px;height:110px;border-radius:50%;aspect-ratio:1;" onclick="document.getElementById(\''+inputId+'\').click()"><span class="photo-add-icon">📸</span><span>+</span></div>';
+}
+// ===== החלפת תמונה בצילום חדש (11.12.2026) — בכל מקום שיש בו תמונה =====
+// כפתור "החלף" שפותח שוב את שדה הקובץ של אותה תמונה (מצלמה או בחירת קובץ); התמונה החדשה נכנסת במקום הישנה
+function dkRepBtnFor(inputId,long){return '<button type="button" class="photo-rep" onclick="document.getElementById(\''+inputId+'\').click()">📷 '+T(long?'photoRepLong':'photoRep')+'</button>';}
+// תמונה בודדת (אישור עבודה / תעודת גובה): תצוגה + × להסרה + "החלף בצילום חדש"
+function dkDocSlotHtml(src,delJs,inputId){
+  return src
+    ?'<div class="photo-thumb" style="aspect-ratio:16/10;"><img src="'+src+'"><button type="button" class="photo-del" onclick="'+delJs+'">×</button>'+dkRepBtnFor(inputId,true)+'</div>'
+    :'<div class="photo-add" style="aspect-ratio:16/6;" onclick="document.getElementById(\''+inputId+'\').click()"><span class="photo-add-icon">📷</span><span>+</span></div>';
+}
+// רשימות תמונות (יומן/ליקוי/אירוע): כפתור "החלף" על כל תמונה — הצילום החדש נכנס באותו מקום ברשימה
+var _dkRep=null;
+var DK_REP_LISTS={
+  jnl:[function(){return APP.jnlPhotos;},function(){renderJnlPhotos();}],
+  def:[function(){return APP.defectPhotos;},function(){renderDefectPhotos();}],
+  inc:[function(){return _incPhotos;},function(){renderIncPhotos();}]
+};
+function dkRepBtn(kind,i){return '<button type="button" class="photo-rep" onclick="dkReplaceStart(\''+kind+'\','+i+')">📷 '+T('photoRep')+'</button>';}
+function dkReplaceStart(kind,i){_dkRep={kind:kind,i:i};var inp=document.getElementById('dk-rep-input');if(inp)inp.click();}
+function dkReplaceFile(e){
+  var f=e.target.files[0],rep=_dkRep;e.target.value='';_dkRep=null;
+  if(!f||!rep||!DK_REP_LISTS[rep.kind])return;
+  var get=DK_REP_LISTS[rep.kind][0],render=DK_REP_LISTS[rep.kind][1];
+  var r=new FileReader();
+  r.onload=function(ev){
+    var raw=ev.target.result,l=get();if(!l||rep.i<0||rep.i>=l.length)return;
+    l[rep.i]=raw;render();
+    // כמו בהוספה: המקור נכנס מיד, והגרסה המוקטנת מחליפה אותו רק אם הוא עדיין שם
+    dkShrinkPhoto(raw).then(function(out){if(out===raw)return;var l2=get(),j=l2?l2.indexOf(raw):-1;if(j>=0){l2[j]=out;render();}});
+  };
+  r.readAsDataURL(f);
+}
+// תמונת תיקון (ליקוי / ליקוי בטיחות): כשיש תמונה — כפתור הצילום מוסתר, ועל התמונה × ו"החלף בצילום חדש"
+function dkFixShow(k,src){
+  var p=document.getElementById(k+'-photo-preview');if(!p)return;
+  p.innerHTML='<div style="position:relative;width:100%;border-radius:8px;overflow:hidden;"><img src="'+src+'" style="display:block;width:100%;max-height:160px;object-fit:cover;">'
+    +'<button type="button" onclick="dkFixClear(\''+k+'\')" style="position:absolute;top:6px;left:6px;background:rgba(231,76,60,.9);color:white;border:none;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button>'
+    +'<label class="photo-rep">📷 '+T('photoRepLong')+'<input type="file" accept="image/*" style="display:none" onchange="'+(k==='fix'?'handleFixPhoto':'handleSafetyFixPhoto')+'(this)"></label></div>';
+  var w=document.getElementById(k+'-photo-wrap');if(w)w.style.display='none';
+}
+function dkFixClear(k){
+  if(k==='fix')_fixPhoto=null;else _sfPhoto=null;
+  var p=document.getElementById(k+'-photo-preview');if(p)p.innerHTML='';
+  var w=document.getElementById(k+'-photo-wrap');if(w)w.style.display='';
 }
 function renderObFace(){var g=document.getElementById('ob-face-grid');if(g)g.innerHTML=obFaceHtml(_obFace,'_obFace=null;renderObFace()','ob-face-input');}
 function handleObFace(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){dkCompressImage(ev.target.result,function(out){_obFace=out;renderObFace();});};r.readAsDataURL(f);e.target.value='';}
 // טלפון לא חובה; אם הוזן — 9 עד 15 ספרות
 function obPhoneOk(p){var d=(p||'').replace(/\D/g,'');return !p||(d.length>=9&&d.length<=15);}
 function obWA(id){var w=getOnboarded().find(function(x){return x.id===id;});if(w&&w.phone)openWhatsApp(w.phone,'');}
-// עריכת פרטים בכרטיס העובד — תמונה, טלפון, קבלן (לא נוגע בחתימות ובתדריך)
-function openObEdit(id){
+// עריכת פרטים בכרטיס העובד — תמונה, טלפון, קבלן, ומסמכים: אישור עבודה/דרכון ותעודת עבודה בגובה + תוקף
+// (לא נוגע בחתימות ובתדריך). focus='permit'/'height' — פותח ישר את המצלמה להחלפת המסמך (מכפתור בכרטיס)
+var _obePermit=null,_obeHeight=null;
+function openObEdit(id,focus){
   var w=getOnboarded().find(function(x){return x.id===id;});if(!w)return;
-  _obEditId=id;_obeFace=w.facePhoto||null;
+  _obEditId=id;_obeFace=w.facePhoto||null;_obePermit=w.permitPhoto||null;_obeHeight=w.heightPhoto||null;
+  var isr=w.workerType==='israeli';
   document.getElementById('obe-name').textContent=w.name||'';
   document.getElementById('obe-phone').value=w.phone||'';
   document.getElementById('obe-contractor').value=w.contractor||'';
-  obFillContractors();renderObEditFace();openModal('modal-ob-edit');
+  document.getElementById('obe-permit-title').textContent=isr?T('obDocIsraeli'):T('obPermit');
+  var pi=document.getElementById('obe-permit');pi.value=w.permit||'';pi.placeholder=isr?T('obDocIsraeliPh'):T('obPermitPh');
+  document.getElementById('obe-permit-photo-title').textContent=isr?T('obDocIsraeliPhoto'):T('obPermitPhoto');
+  document.getElementById('obe-height-exp').value=w.heightExp||'';
+  obFillContractors();renderObEditFace();renderObeDoc('permit');renderObeDoc('height');openModal('modal-ob-edit');
+  if(focus){var inp=document.getElementById('obe-'+focus+'-input');if(inp)inp.click();}
+}
+function renderObeDoc(k){
+  var g=document.getElementById('obe-'+k+'-grid');if(!g)return;
+  g.innerHTML=dkDocSlotHtml(k==='permit'?_obePermit:_obeHeight,(k==='permit'?'_obePermit':'_obeHeight')+'=null;renderObeDoc(\''+k+'\')','obe-'+k+'-input');
+}
+function handleObeDoc(e,k){
+  var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(ev){dkCompressImage(ev.target.result,function(out){
+    if(k==='permit')_obePermit=out;else _obeHeight=out;renderObeDoc(k);
+    // תעודת גובה חדשה — כמעט תמיד גם תוקף חדש
+    if(k==='height'){var d=document.getElementById('obe-height-exp');if(d){try{d.scrollIntoView({block:'center',behavior:'smooth'});}catch(x){}}toast(T('obeSetExp'),3500);}
+  });};
+  r.readAsDataURL(f);e.target.value='';
 }
 function renderObEditFace(){var g=document.getElementById('obe-face-grid');if(g)g.innerHTML=obFaceHtml(_obeFace,'_obeFace=null;renderObEditFace()','obe-face-input');}
 function handleObEditFace(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){dkCompressImage(ev.target.result,function(out){_obeFace=out;renderObEditFace();});};r.readAsDataURL(f);e.target.value='';}
@@ -2775,6 +2868,11 @@ function saveObEdit(){
   var list=getOnboarded(),w=list.find(function(x){return x.id===_obEditId;});if(!w)return;
   w.phone=phone;w.contractor=document.getElementById('obe-contractor').value.trim();
   if(_obeFace)w.facePhoto=_obeFace;else{w.facePhoto=null;delete w.facePhotoRef;}   // בלי ההפניה — אחרת התמונה הישנה חוזרת מהכספת
+  w.permit=document.getElementById('obe-permit').value.trim();
+  w.heightExp=document.getElementById('obe-height-exp').value||'';
+  // תמונה חדשה נכתבת לכספת על אותו מפתח (dkVaultOut); הסרה — גם בלי ההפניה, כמו בתמונת העובד
+  if(_obePermit)w.permitPhoto=_obePermit;else{w.permitPhoto=null;delete w.permitPhotoRef;}
+  if(_obeHeight)w.heightPhoto=_obeHeight;else{w.heightPhoto=null;delete w.heightPhotoRef;}
   dkSaveVaulted('dk_onboard','onboard',list).then(function(ok){
     if(!ok){APP._b_obe=false;toast(T('saveFailFull'),6000);return;}
     cloudSave('onboard',w);closeModal('modal-ob-edit');toast(T('saved'));viewOnboard(w.id);
@@ -2783,15 +2881,13 @@ function saveObEdit(){
 function handleObPhoto(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){dkCompressImage(ev.target.result,function(out){_obPhoto=out;renderObPhoto();});};r.readAsDataURL(f);e.target.value='';}
 function renderObPhoto(){
   var g=document.getElementById('ob-photo-grid');if(!g)return;
-  if(_obPhoto)g.innerHTML='<div class="photo-thumb" style="aspect-ratio:16/10;"><img src="'+_obPhoto+'"><button class="photo-del" onclick="_obPhoto=null;renderObPhoto()">×</button></div>';
-  else g.innerHTML='<div class="photo-add" style="aspect-ratio:16/6;" onclick="document.getElementById(\'ob-photo-input\').click()"><span class="photo-add-icon">📷</span><span>+</span></div>';
+  g.innerHTML=dkDocSlotHtml(_obPhoto,'_obPhoto=null;renderObPhoto()','ob-photo-input');
 }
 // אישור עבודה בגובה — צילום או הוספת מסמך קיים (accept=image/* ללא capture → מצלמה או בחירת קובץ)
 function handleObHeightPhoto(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){dkCompressImage(ev.target.result,function(out){_obHeightPhoto=out;renderObHeightPhoto();});};r.readAsDataURL(f);e.target.value='';}
 function renderObHeightPhoto(){
   var g=document.getElementById('ob-height-grid');if(!g)return;
-  if(_obHeightPhoto)g.innerHTML='<div class="photo-thumb" style="aspect-ratio:16/10;"><img src="'+_obHeightPhoto+'"><button class="photo-del" onclick="_obHeightPhoto=null;renderObHeightPhoto()">×</button></div>';
-  else g.innerHTML='<div class="photo-add" style="aspect-ratio:16/6;" onclick="document.getElementById(\'ob-height-input\').click()"><span class="photo-add-icon">📷</span><span>+</span></div>';
+  g.innerHTML=dkDocSlotHtml(_obHeightPhoto,'_obHeightPhoto=null;renderObHeightPhoto()','ob-height-input');
 }
 function clearObSign(){if(obSignPad)obSignPad.clear();}
 function getOnboarded(){return loadJSON('dk_onboard',[]).map(dkVaultIn);}
@@ -2834,8 +2930,8 @@ function viewOnboard(id){
     +(tel?'<div style="display:flex;gap:8px;margin-top:12px;"><a class="btn btn-outline" style="flex:2;text-decoration:none;" href="tel:'+esc(tel)+'"><span dir="ltr">📞 '+esc(e.phone)+'</span></a><button class="btn btn-gray" style="flex:1;white-space:nowrap;font-size:14px;padding-left:8px;padding-right:8px;" onclick="obWA('+e.id+')">💬 '+(ar?'واتساب':'וואטסאפ')+'</button></div>':'')
     +'<button class="btn btn-gray" style="margin-top:10px;min-height:40px;font-size:14px;" onclick="openObEdit('+e.id+')">✏️ '+T('obEditBtn')+'</button>'
     +'</div>';
-  if(e.permit||e.permitPhoto){h+='<div class="card"><div class="card-title">'+(isr?T('obDocIsraeli'):T('obPermit'))+'</div>';if(e.permit)h+='<div style="font-size:15px;">'+esc(e.permit)+'</div>';if(e.permitPhoto)h+='<img src="'+e.permitPhoto+'" style="width:100%;border-radius:8px;margin-top:8px;">';h+='</div>';}
-  if(e.heightPhoto||e.heightExp){var st=eqExpStatus(e.heightExp);var col=st==='expired'?'var(--red)':st==='soon'?'var(--orange)':'var(--green)';h+='<div class="card"><div class="card-title">🪜 '+T('obHeightTitle')+'</div>';if(e.heightExp)h+='<div style="font-weight:700;color:'+col+';">'+T('obHeightExp')+': '+esc(e.heightExp)+'</div>';if(e.heightPhoto)h+='<img src="'+e.heightPhoto+'" style="width:100%;border-radius:8px;margin-top:8px;">';h+='</div>';}
+  if(e.permit||e.permitPhoto){h+='<div class="card"><div class="card-title">'+(isr?T('obDocIsraeli'):T('obPermit'))+'</div>';if(e.permit)h+='<div style="font-size:15px;">'+esc(e.permit)+'</div>';if(e.permitPhoto)h+='<img src="'+e.permitPhoto+'" style="width:100%;border-radius:8px;margin-top:8px;">';h+=obRepCardBtn(e.id,'permit')+'</div>';}
+  if(e.heightPhoto||e.heightExp){var st=eqExpStatus(e.heightExp);var col=st==='expired'?'var(--red)':st==='soon'?'var(--orange)':'var(--green)';h+='<div class="card"><div class="card-title">🪜 '+T('obHeightTitle')+'</div>';if(e.heightExp)h+='<div style="font-weight:700;color:'+col+';">'+T('obHeightExp')+': '+esc(e.heightExp)+'</div>';if(e.heightPhoto)h+='<img src="'+e.heightPhoto+'" style="width:100%;border-radius:8px;margin-top:8px;">';h+=obRepCardBtn(e.id,'height')+'</div>';}
   // תדריך הבטיחות עצמו — כדי שאפשר להציג לעובד שוב מהכרטיס. נוסח שנשמר בקליטה (מה שחתם עליו), ואם נקלט לפני כן — הנוסח הנוכחי
   if(e.lang||e.brief||e.briefId){var bl=e.lang||'he',sb=e.brief||obBriefById(e.briefId);
     h+='<div class="card" style="background:#fff8e8;border:1px solid var(--accent);"><div class="card-title">🦺 '+T('obBriefTitle')+'</div>'
@@ -2856,6 +2952,8 @@ function viewOnboard(id){
   h+='<button class="btn" style="background:var(--red);color:#fff;margin-top:6px;" onclick="delOnboard('+e.id+')">🗑️ '+T('obDeleteBtn')+'</button>';
   el.innerHTML=h;
 }
+// כפתור בכרטיס העובד: מסמך חדש (אישור/תעודת גובה) — פותח את חלון העריכה ישר על המצלמה
+function obRepCardBtn(id,k){return '<button type="button" class="btn btn-gray btn-sm" style="margin-top:10px;" onclick="openObEdit('+id+',\''+k+'\')">📷 '+T('photoRepLong')+'</button>';}
 function delOnboard(id){
   var list=getOnboarded();var e=list.find(function(x){return x.id===id;});if(!e)return;
   var mine=trainingsOf(id);   // הדרכות תקופתיות של העובד נמחקות איתו
@@ -3064,7 +3162,9 @@ function selEqType(k){APP.eqType=k;renderEqTypes();}
 // סלוט תצלום בודד (כלי/רישיון/ביטוח) — מצלם או בוחר, base64 ל-APP.eqDraft
 function eqRenderSlot(slotId,field){
   var el=document.getElementById(slotId);if(!el)return;var url=(APP.eqDraft||{})[field];
-  if(url){el.innerHTML='<div style="position:relative;display:inline-block;width:100%;"><img src="'+url+'" style="width:100%;max-height:150px;object-fit:cover;border-radius:8px;"><button onclick="eqClearPhoto(\''+field+'\',\''+slotId+'\')" style="position:absolute;top:6px;'+(APP.lang==='ar'?'right':'left')+':6px;background:rgba(231,76,60,.9);color:#fff;border:none;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button></div>';}
+  // יש תמונה: ✕ להסרה, ו"החלף בצילום חדש" (רישיון/ביטוח חדש) — התמונה החדשה נכנסת במקום הישנה
+  if(url){el.innerHTML='<div style="position:relative;width:100%;border-radius:8px;overflow:hidden;"><img src="'+url+'" style="display:block;width:100%;max-height:150px;object-fit:cover;"><button onclick="eqClearPhoto(\''+field+'\',\''+slotId+'\')" style="position:absolute;top:6px;'+(APP.lang==='ar'?'right':'left')+':6px;background:rgba(231,76,60,.9);color:#fff;border:none;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button>'
+    +'<label class="photo-rep">📷 '+T('photoRepLong')+'<input type="file" accept="image/*" style="display:none;" onchange="eqOnPhoto(this,\''+field+'\',\''+slotId+'\')"></label></div>';}
   else{el.innerHTML='<label class="btn btn-gray" style="min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;margin:0;"><span>📷 '+T('eqAddPhoto')+'</span><input type="file" accept="image/*" style="display:none;" onchange="eqOnPhoto(this,\''+field+'\',\''+slotId+'\')"></label>';}
 }
 function eqOnPhoto(input,field,slotId){var f=input.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){dkCompressImage(e.target.result,function(out){if(!APP.eqDraft)APP.eqDraft={};APP.eqDraft[field]=out;eqRenderSlot(slotId,field);});};r.readAsDataURL(f);input.value='';}
@@ -3296,7 +3396,7 @@ function renderWeatherGrid(){
 function selWeather(i){currentWeather=i;renderWeatherGrid();saveJnlDraft();}
 function renderJnlPhotos(){
   var g=document.getElementById('jnl-photos-grid');if(!g)return;
-  var h='';for(var i=0;i<APP.jnlPhotos.length;i++)h+='<div class="photo-thumb"><img src="'+APP.jnlPhotos[i]+'"><button class="photo-del" onclick="removeJnlPhoto('+i+')">×</button></div>';
+  var h='';for(var i=0;i<APP.jnlPhotos.length;i++)h+='<div class="photo-thumb"><img src="'+APP.jnlPhotos[i]+'"><button class="photo-del" onclick="removeJnlPhoto('+i+')">×</button>'+dkRepBtn('jnl',i)+'</div>';
   h+='<div class="photo-add" onclick="document.getElementById(\'jnl-photo-input\').click()"><span class="photo-add-icon">📷</span><span>+</span></div>';
   g.innerHTML=h;
 }
@@ -3623,7 +3723,7 @@ function duplicateDefect(id){
 }
 function renderDefectPhotos(){
   var g=document.getElementById('defect-photos-grid');if(!g)return;
-  var h='';for(var i=0;i<APP.defectPhotos.length;i++)h+='<div class="photo-thumb"><img src="'+APP.defectPhotos[i]+'"><button class="photo-del" onclick="removeDefPhoto('+i+')">×</button></div>';
+  var h='';for(var i=0;i<APP.defectPhotos.length;i++)h+='<div class="photo-thumb"><img src="'+APP.defectPhotos[i]+'"><button class="photo-del" onclick="removeDefPhoto('+i+')">×</button>'+dkRepBtn('def',i)+'</div>';
   h+='<div class="photo-add" onclick="document.getElementById(\'defect-photo-input\').click()"><span class="photo-add-icon">📷</span><span>+</span></div>';
   g.innerHTML=h;
 }
@@ -3669,7 +3769,7 @@ function openFixModal(id){
   document.getElementById('fix-when').value=now.toISOString().slice(0,16);
   document.getElementById('fix-by').value=d.contractor||'';
   document.getElementById('fix-notes').value='';
-  document.getElementById('fix-photo-preview').innerHTML='';
+  dkFixClear('fix');
   applyLang();
   openModal('modal-fix');
 }
@@ -3679,7 +3779,7 @@ function handleFixPhoto(input){
   r.onload=function(e){
     var raw=_fixPhoto=e.target.result;
     dkShrinkPhoto(raw).then(function(out){if(out!==raw&&_fixPhoto===raw){_fixPhoto=out;var im=document.querySelector('#fix-photo-preview img');if(im)im.src=out;}});
-    document.getElementById('fix-photo-preview').innerHTML='<div style="position:relative;display:inline-block;width:100%;"><img src="'+_fixPhoto+'" style="width:100%;max-height:160px;object-fit:cover;border-radius:8px;"><button onclick="_fixPhoto=null;document.getElementById(\'fix-photo-preview\').innerHTML=\'\'" style="position:absolute;top:6px;left:6px;background:rgba(231,76,60,.9);color:white;border:none;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button></div>';
+    dkFixShow('fix',_fixPhoto);
   };
   r.readAsDataURL(f);input.value='';
 }
@@ -4189,7 +4289,7 @@ function openSafetyFix(reportId,questionKey){
   document.getElementById('sf-when').value=now.toISOString().slice(0,16);
   document.getElementById('sf-by').value=APP.settings.managerName||'';
   document.getElementById('sf-notes').value='';
-  document.getElementById('sf-photo-preview').innerHTML='';
+  dkFixClear('sf');
   applyLang();
   openModal('modal-safety-fix');
 }
@@ -4199,7 +4299,7 @@ function handleSafetyFixPhoto(input){
   r.onload=function(e){
     var raw=_sfPhoto=e.target.result;
     dkShrinkPhoto(raw).then(function(out){if(out!==raw&&_sfPhoto===raw){_sfPhoto=out;var im=document.querySelector('#sf-photo-preview img');if(im)im.src=out;}});
-    document.getElementById('sf-photo-preview').innerHTML='<div style="position:relative;display:inline-block;width:100%;"><img src="'+_sfPhoto+'" style="width:100%;max-height:160px;object-fit:cover;border-radius:8px;"><button onclick="_sfPhoto=null;document.getElementById(\'sf-photo-preview\').innerHTML=\'\'" style="position:absolute;top:6px;left:6px;background:rgba(231,76,60,.9);color:white;border:none;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button></div>';
+    dkFixShow('sf',_sfPhoto);
   };
   r.readAsDataURL(f);input.value='';
 }
