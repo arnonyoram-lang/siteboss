@@ -1,0 +1,79 @@
+rules_version = '2';
+// ============================================================================================
+// הגרסה הבאה של כללי הענן — טרם פורסמה. הכללים החיים היום = firestore.rules.
+// לפרסם (Firebase Console → Firestore → Rules → הדבקה → Publish) רק כשכל אלה נכונים:
+//   1. מחמוד (וכל מנהל פעיל) אימת את הטלפון בקוד SMS — בעמוד הניהול מופיע ליד השם "✅ מאומת".
+//   2. עמוד הניהול נפתח פעם אחת אחרי העדכון של 12.12.2026 (הוא מוסיף audience9 להודעות הישנות).
+// מה משתנה מול firestore.rules:
+//   - messages: כל מנהל קורא רק הודעות "לכולם" + מה שנשלח לטלפון המאומת שלו (לפי audience9).
+//   - managers: פרופיל נקרא ומתעדכן רק ע"י בעל הטלפון המאומת (או הבעלים). יצירת פרופיל חדש — עדיין פתוחה,
+//     כדי שמנהל חדש שדילג על הקוד עדיין יופיע בעמוד הניהול.
+// השפעה על מנהל שלא אימת: לא מקבל הודעות ממוקדות, ו"פיצ'רים" שהדלקת לו לא מגיעים (נשאר מה שכבר בטלפון).
+// נתוני השטח והתמונות — ללא שינוי (כבר נעולים לפי טלפון מאומת).
+// ============================================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'arnon.yoram@gmail.com';
+    }
+    // 9 הספרות האחרונות של הטלפון המאומת (מתעלם מקידומת +972 / 0)
+    function myPhone9() {
+      return request.auth != null && request.auth.token.phone_number is string
+          && request.auth.token.phone_number.size() >= 9
+        ? request.auth.token.phone_number[(request.auth.token.phone_number.size() - 9) : request.auth.token.phone_number.size()]
+        : 'none';
+    }
+    function owns(data) {
+      return data.owner is string
+        && data.owner.size() >= 9
+        && data.owner[(data.owner.size() - 9) : data.owner.size()] == myPhone9();
+    }
+    // מזהה מסמך המנהל = הטלפון שלו (ספרות). "אני" = 9 הספרות האחרונות תואמות לטלפון המאומת.
+    function isMe(id) {
+      return myPhone9() != 'none' && id.size() >= 9 && id[(id.size() - 9) : id.size()] == myPhone9();
+    }
+    function isFieldColl(c) {
+      return c in ['journals','defects','safety','presence','incidents','onboard','permits','equipment'];
+    }
+
+    // ===== מנהלים =====
+    match /managers/{id} {
+      allow get:    if isAdmin() || isMe(id);
+      allow list:   if isAdmin();
+      // יצירה פתוחה (מנהל חדש שדילג על הקוד יופיע בניהול), אבל "מאומת" — רק מי שבאמת אימת את המספר הזה
+      allow create: if isAdmin() || (request.auth != null && !('features' in request.resource.data)
+                                     && (!('verified' in request.resource.data) || isMe(id)));
+      allow update: if isAdmin()
+        || ( isMe(id) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['features']) );
+      allow delete: if isAdmin();
+    }
+
+    // ===== הודעות מהמשרד: "לכולם" — לכל מחובר; ממוקדת — רק לנמען המאומת; כתיבה — בעלים בלבד =====
+    match /messages/{id} {
+      allow read:  if isAdmin()
+        || (request.auth != null && resource.data.audience == 'all')
+        || (resource.data.audience9 is list && myPhone9() in resource.data.audience9);
+      allow write: if isAdmin();
+    }
+
+    // ===== פניות מהמנהלים: מנהל יוצר; רק הבעלים קורא =====
+    match /feedback/{id} {
+      allow create:               if request.auth != null;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ===== תוכן/תדריכים מהמשרד =====
+    match /config/{id} {
+      allow read:  if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // ===== נתוני שטח — ללא שינוי =====
+    match /{coll}/{id} {
+      allow read, delete: if isFieldColl(coll) && (isAdmin() || owns(resource.data));
+      allow create:       if isFieldColl(coll) && (isAdmin() || owns(request.resource.data));
+      allow update:       if isFieldColl(coll) && (isAdmin() || (owns(resource.data) && owns(request.resource.data)));
+    }
+  }
+}

@@ -465,7 +465,10 @@ window.renderUsers = function(){
     var sel=SELECTED.has(u.id)?' sel':'';
     h+='<div class="user-row'+sel+'" onclick="openManagerReports(\''+u.id+'\')" title="לחץ לצפייה בדוחות">'
       +'<div class="ava">'+esc(init)+'</div>'
-      +'<div class="info"><div class="nm">'+esc(u.name||'ללא שם')+' <span style="font-size:12px;color:var(--blue);font-weight:600;">📋 דוחות</span></div>'
+      +'<div class="info"><div class="nm">'+esc(u.name||'ללא שם')+' <span style="font-size:12px;color:var(--blue);font-weight:600;">📋 דוחות</span>'
+      +(u.verified?' <span title="אימת את הטלפון בקוד SMS — הנתונים שלו מגובים בענן" style="font-size:11px;font-weight:700;color:#1e7d32;background:#e6f4ea;border-radius:10px;padding:1px 7px;">✅ מאומת</span>':' <span title="לא אימת בקוד SMS — הנתונים שלו רק בטלפון" style="font-size:11px;font-weight:700;color:#8a5a00;background:#fff4dc;border-radius:10px;padding:1px 7px;">לא מאומת</span>')
+      +(u.consentOffers===true?' <span title="הסכים לקבל פניות עם הצעות עבודה, מנהלי עבודה ועובדים" style="font-size:11px;font-weight:700;color:#3b3bd1;background:#ecebff;border-radius:10px;padding:1px 7px;">📣 מסכים לפניות</span>':'')
+      +'</div>'
       +'<div class="meta">'+esc([u.company,u.project,u.phone].filter(Boolean).join(' · ')||'—')+'</div></div>'
       +'<div class="chk" onclick="event.stopPropagation();toggleUser(\''+u.id+'\')" title="בחר לשליחת הודעה">'+(sel?'✓':'')+'</div></div>';
   });
@@ -504,7 +507,8 @@ var ADV_FEATURES=[
   {k:'messages',l:'הודעות',def:true,name:'הודעות מהמשרד',desc:'קבלת הודעות מהמשרד.'},
   {k:'supervisorApproval',l:'אישור פיקוח',def:false,name:'אישור פיקוח ביומן',desc:'החתמת מפקח מטעם המזמין על דוח היומן.'},
   {k:'safetyStages',l:'בטיחות לפי שלב',def:false,name:'שאלות בטיחות לפי שלב',desc:'שאלות ייעודיות לשלב: שלד/גמר/פיגומים/חפירות.'},
-  {k:'customTrades',l:'הוספת מקצוע',def:false,name:'הוספת מקצוע ביומן',desc:'הוספת מקצועות לטבלת כוח האדם.'}
+  {k:'customTrades',l:'הוספת מקצוע',def:false,name:'הוספת מקצוע ביומן',desc:'הוספת מקצועות לטבלת כוח האדם.'},
+  {k:'verifyCard',l:'הצעת גיבוי SMS',def:true,silent:true,name:'כרטיס "גבה את הנתונים" בבית',desc:'כרטיס עדין בבית שמציע למנהל שלא אימת לאמת בקוד SMS. אפשר לכבות למנהל מסוים.'}
 ];
 var PROFILES=[
   {id:'full',l:'⭐ מלא',set:{modJournal:1,modDefects:1,modSafety:1,modPresence:1,modReminders:1,modIncidents:1,modOnboard:1,modContractors:1,modPermits:1,modEquipment:1,messages:1,supervisorApproval:1,safetyStages:1,customTrades:1}},
@@ -540,12 +544,12 @@ window.toggleMgrFeature=async function(id,key,on){
   renderMgrFeatures(u);
   try{
     await setDoc(doc(db,'managers',id),{features:u.features},{merge:true});
-    if(on){
-      var f=ADV_FEATURES.find(function(x){return x.k===key;})||{name:key,desc:''};
+    var f=ADV_FEATURES.find(function(x){return x.k===key;})||{name:key,desc:''};
+    if(on&&!f.silent){
       try{ await addDoc(collection(db,'messages'),{
         title:'✨ נפתחה לך יכולת חדשה',
         body:'הופעל עבורך: '+f.name+'\n\n'+f.desc+'\n\nאפשר להציג/להסתיר בכל עת דרך ⚙️ הגדרות באפליקציה.',
-        audience:[id], audienceNames:u.name||'', createdAt:serverTimestamp()
+        audience:[id], audience9:[last9(id)], audienceNames:u.name||'', createdAt:serverTimestamp()
       }); }catch(e){}
       _toast('✅ הופעל + נשלחה הודעה למנהל');
     } else { _toast('הוסתר'); }
@@ -626,6 +630,7 @@ window.sendMessage = async function(){
     await addDoc(collection(db,'messages'), {
       title: title, body: body, link: link || null,
       audience: AUDIENCE==='all' ? 'all' : Array.from(SELECTED),
+      audience9: AUDIENCE==='all' ? null : Array.from(SELECTED).map(last9),
       audienceNames: AUDIENCE==='all' ? 'כל המנהלים' : USERS.filter(function(u){return SELECTED.has(u.id);}).map(function(u){return u.name;}).join(', '),
       createdAt: serverTimestamp()
     });
@@ -644,7 +649,7 @@ function listenMessages(){
   try {
     const qy = query(collection(db,'messages'), orderBy('createdAt','desc'));
     onSnapshot(qy, function(snap){
-      var msgs=[]; snap.forEach(function(d){ msgs.push(d.data()); });
+      var msgs=[]; snap.forEach(function(d){ msgs.push(d.data()); backfillAudience9(d); });
       document.getElementById('st-msgs').textContent = msgs.length;
       var log=document.getElementById('msg-log');
       if(!msgs.length){ log.innerHTML='<div class="empty">עדיין לא נשלחו הודעות</div>'; return; }
@@ -662,6 +667,17 @@ function listenMessages(){
   } catch(e){ console.error(e); }
 }
 
+// 9 הספרות האחרונות של טלפון — כך כללי הענן מזהים את הנמען מול הטלפון המאומת שלו (בלי תלות ב-0 / 972)
+function last9(id){ var d=String(id||'').replace(/\D/g,''); return d.length>=9 ? d.slice(-9) : d; }
+// הודעה ממוקדת ישנה בלי audience9 — מוסיפים את השדה (רק הוספה, שום דבר לא נמחק), כדי שהנמען ימשיך לקבל אותה גם אחרי הקשחת ההרשאות
+var _bf9={};
+function backfillAudience9(d){
+  try{
+    var m=d.data(); if(!Array.isArray(m.audience) || Array.isArray(m.audience9) || _bf9[d.id]) return;
+    _bf9[d.id]=1;
+    setDoc(d.ref, { audience9: m.audience.map(last9) }, { merge:true }).catch(function(){ delete _bf9[d.id]; });
+  }catch(e){}
+}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // ---------- ניווט בין תצוגות ----------

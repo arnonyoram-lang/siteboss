@@ -209,6 +209,11 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
 .reg-lang-btn.active{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);}
 .reg-submit{margin-top:8px;padding:16px;font-size:17px;letter-spacing:.5px;}
 .reg-note{text-align:center;font-size:12px;color:var(--sub);margin-top:14px;opacity:.7;}
+.reg-offers{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:4px 0 12px;cursor:pointer;line-height:1.5;color:var(--navy);}
+.reg-offers input{width:22px;height:22px;flex-shrink:0;margin-top:1px;accent-color:var(--accent);}
+.reg-consent{font-size:12.5px;color:var(--sub);text-align:center;margin:0 0 10px;line-height:1.6;}
+.reg-consent a{color:var(--accent);font-weight:700;}
+.phone-more a{color:var(--accent);font-weight:700;text-decoration:underline;}
 .btn-fix-sm{padding:5px 10px;border-radius:8px;border:none;background:#e67e22;color:white;font-size:12px;font-weight:700;cursor:pointer;margin-top:6px;}
 .safety-fix-panel{background:#eafaf1;border:1.5px solid #a9dfbf;border-radius:10px;padding:10px 12px;margin-top:8px;}
 .safety-fix-panel-title{font-size:13px;font-weight:800;color:var(--green);margin-bottom:6px;}
@@ -259,6 +264,8 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
       </div>
     </div>
 
+    <label class="reg-offers"><input type="checkbox" id="reg-offers"> <span data-t="regOffers"></span></label>
+    <div class="reg-consent"><span data-t="regConsentPre"></span> <a href="#" onclick="showScreen('s-legal');return false;" data-t="regConsentLink"></a></div>
     <button class="btn btn-green reg-submit" onclick="submitRegistration()">
       <span data-t="regSubmit"></span>
     </button>
@@ -345,6 +352,14 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
       <span class="home-btn-icon">🧠</span>
       <span class="home-btn-texts"><span class="home-btn-title" data-t="btnExpTitle"></span><span class="home-btn-desc" data-t="btnExpDesc"></span></span>
     </button>
+    <div id="home-verify-card" style="display:none;margin-top:14px;background:var(--container);border-right:4px solid var(--accent);border-radius:12px;padding:14px 16px;">
+      <div style="font-weight:800;font-size:15px;" data-t="verifyCardTitle"></div>
+      <div style="font-size:13px;color:var(--sub);margin:6px 0 10px;line-height:1.6;" data-t="verifyCardBody"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-blue" style="flex:1;" onclick="openPhoneSecure()"><span data-t="verifyNow"></span></button>
+        <button class="btn btn-gray" style="flex:1;" onclick="snoozeVerifyCard()"><span data-t="notNow"></span></button>
+      </div>
+    </div>
   </div>
   <div style="text-align:center;margin-top:18px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
     <button onclick="showScreen('s-help')" style="background:none;border:none;color:var(--blue);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline;" data-t="helpLink"></button>
@@ -383,7 +398,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
 <!-- LEGAL: תנאי שימוש ופרטיות -->
 <div class="screen" id="s-legal">
   <div class="topbar">
-    <button class="back-btn" onclick="showScreen('s-home')">→ <span data-t="backLabel"></span></button>
+    <button class="back-btn" onclick="legalBack()">→ <span data-t="backLabel"></span></button>
     <div class="topbar-center"><div class="topbar-title" data-t="legalTitle"></div></div>
     <div style="width:40px"></div>
   </div>
@@ -847,6 +862,15 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
       <div class="card-title" data-t="phoneSecSection"></div>
       <button class="btn btn-outline" id="phone-sec-btn" onclick="openPhoneSecure()"><span data-t="phoneSecBtn"></span></button>
       <div id="phone-sec-done" style="display:none;color:var(--green);font-weight:700;text-align:center;" data-t="phoneSecDone"></div>
+      <div id="restore-wrap" style="display:none;margin-top:12px;">
+        <button class="btn btn-outline" onclick="dkRestoreFromCloud(false)"><span data-t="restoreBtn"></span></button>
+        <div style="font-size:12px;color:var(--sub);margin-top:6px;line-height:1.5;" data-t="restoreHint"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" data-t="privacySection"></div>
+      <label class="feat-toggle"><span data-t="offersToggle"></span><input type="checkbox" id="set-offers" onchange="setOffersConsent(this.checked)"></label>
+      <button onclick="showScreen('s-legal')" style="background:none;border:none;color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline;padding:8px 0 0;" data-t="legalLink"></button>
     </div>
     <button class="btn btn-blue" onclick="saveSettings()"><span data-t="saveSettings"></span></button>
   </div>
@@ -1118,8 +1142,8 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
 <!-- אימות SMS (Phone Auth) -->
 <div class="modal-overlay hidden" id="modal-phone">
   <div class="modal-sheet">
-    <div class="modal-title" data-t="phoneSecTitle"></div>
-    <p style="font-size:14px;color:var(--sub);line-height:1.6;margin-bottom:14px;" data-t="phoneSecBody"></p>
+    <div class="modal-title" id="phone-title" data-t="phoneSecTitle"></div>
+    <p id="phone-body" style="font-size:14px;color:var(--sub);line-height:1.6;margin-bottom:14px;" data-t="phoneSecBody"></p>
     <div id="phone-step1">
       <div class="form-group"><input id="phone-sec-num" type="tel" inputmode="numeric" dir="ltr"></div>
       <button class="btn btn-blue" onclick="phoneSendCode()"><span data-t="phoneSendCode"></span></button>
@@ -1127,8 +1151,12 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
     <div id="phone-step2" style="display:none;">
       <div class="form-group"><input id="phone-sec-code" type="tel" inputmode="numeric" dir="ltr" maxlength="6" data-tp="phoneEnterCode" style="text-align:center;letter-spacing:6px;font-size:22px;"></div>
       <button class="btn btn-blue" onclick="phoneConfirmCode()"><span data-t="phoneVerifyBtn"></span></button>
+      <div id="phone-more" class="phone-more" style="display:none;text-align:center;margin-top:12px;font-size:14px;line-height:2;">
+        <a href="#" onclick="phoneResend();return false;" data-t="regResend"></a>
+        <span id="phone-skip-wrap"> · <a href="#" onclick="phoneSkip();return false;" data-t="regSkip"></a></span>
+      </div>
     </div>
-    <button class="btn btn-gray" style="margin-top:8px;" onclick="closeModal('modal-phone')"><span data-t="cancel"></span></button>
+    <button class="btn btn-gray" style="margin-top:8px;" onclick="phoneCancel()"><span data-t="cancel"></span></button>
     <div id="dk-recaptcha"></div>
   </div>
 </div>
@@ -1141,7 +1169,7 @@ regPhone:'מספר טלפון',
 regCompany:'חברה / קבלן ראשי',regCompanyPh:'שם החברה שאתה עובד עבורה',
 regProject:'שם הפרויקט הנוכחי',regProjectPh:'לדוגמה: מגדל רמות קומות 1-12',
 regLang:'שפה מועדפת',regSubmit:'כניסה לאפליקציה ←',
-regNote:'הנתונים שמורים בטלפון שלך בלבד',regReturning:'כבר נרשמת בעבר (במכשיר אחר)?',regRestoreBtn:'↩️ כניסה עם מספר הטלפון',regRestoreNeedPhone:'הזן את מספר הטלפון שאיתו נרשמת',regRestoreOk:'ברוך שובך, ',regRestoreNotFound:'לא נמצא מנהל עם מספר זה — אנא הירשם',regRestoreNoNet:'אין חיבור לאינטרנט — נסה שוב',setupProject:'לחץ להגדרת פרויקט ⚙️',statJournal:'ימי יומן',statOpen:'ליקויים פתוחים',statSafety:'בטיחות השבוע',
+regNote:'הנתונים נשמרים בטלפון שלך, ומגובים בענן אחרי אימות בקוד SMS',regReturning:'כבר נרשמת בעבר (במכשיר אחר)?',regRestoreBtn:'↩️ כניסה עם מספר הטלפון',regRestoreNeedPhone:'הזן את מספר הטלפון שאיתו נרשמת',regRestoreOk:'ברוך שובך, ',regRestoreNotFound:'לא נמצא מנהל עם מספר זה — אנא הירשם',regRestoreNoNet:'אין חיבור לאינטרנט — נסה שוב',setupProject:'לחץ להגדרת פרויקט ⚙️',statJournal:'ימי יומן',statOpen:'ליקויים פתוחים',statSafety:'בטיחות השבוע',
 msgInboxTitle:'הודעות מהמשרד',msgBannerTitle:'הודעות חדשות',msgBannerSub:'לחץ לקריאה',emptyMsg:'אין הודעות חדשות',msgFrom:'מהמשרד',msgOpenLink:'פתח קישור ←',shareReportWA:'📲 שלח למשרד בוואטסאפ',msgReply:'↩️ השב',
 advFeaturesTitle:'פיצ\'רים מתקדמים (הופעלו עבורך)',
 btn4Title:'נוכחות עובדים',btn4Desc:'מי באתר היום ← שעות ← דוח נוכחות',
@@ -1181,18 +1209,18 @@ expIntro:'מה תרצה? כתוב חופשי והעוזר המתאים יענה.
 saveFailFull:'⚠️ לא נשמר — הזיכרון מלא. מחק תמונות/דוחות ישנים ונסה שוב',
 searchPlaceholder:'🔍 חיפוש (תיאור, קומה, קבלן…)',loadMore:'טען עוד',noSearchResults:'לא נמצאו תוצאות',
 exportSection:'ייצוא נתונים (Excel/CSV)',exportDefects:'⬇️ ליקויים',exportJournals:'⬇️ יומנים',exportEmpty:'אין נתונים לייצוא',
-phoneSecSection:'אבטחת חשבון',phoneSecBtn:'🔒 אבטח את החשבון בקוד SMS',phoneSecDone:'✅ החשבון מאומת',phoneSecTitle:'אימות חשבון ב-SMS',phoneSecBody:'נשלח קוד בן 6 ספרות לטלפון שלך. האימות מבטיח שרק אתה ניגש לנתונים שלך.',phoneSendCode:'שלח קוד',phoneCodeSent:'📩 קוד נשלח',phoneEnterCode:'הזן את הקוד שקיבלת',phoneVerifyBtn:'אמת',phoneVerifiedOk:'✅ החשבון אומת בהצלחה',phoneSvcOff:'שירות האימות עדיין לא הופעל (Phone Auth בקונסול)',phoneBadCode:'קוד שגוי, נסה שוב',
+phoneSecSection:'אבטחת חשבון',phoneSecBtn:'🔒 אבטח את החשבון בקוד SMS',phoneSecDone:'✅ החשבון מאומת',phoneSecTitle:'אימות חשבון ב-SMS',phoneSecBody:'נשלח קוד בן 6 ספרות לטלפון שלך. האימות מבטיח שרק אתה ניגש לנתונים שלך.',phoneSendCode:'שלח קוד',phoneCodeSent:'📩 קוד נשלח',phoneEnterCode:'הזן את הקוד שקיבלת',phoneVerifyBtn:'אמת',phoneVerifiedOk:'✅ החשבון אומת בהצלחה',phoneSvcOff:'האימות ב-SMS לא זמין כרגע — נסה שוב מאוחר יותר',phoneBadCode:'קוד שגוי, נסה שוב',
 syncedToast:'☁️ סונכרן לענן',legalTitle:'תנאי שימוש ופרטיות',legalLink:'תנאי שימוש ופרטיות',
-onbTipTitle:'👋 ברוכים הבאים ל-SiteBoss',onbTipBody:'3 צעדים להתחלה:\n1. פתח 📋 יומן ותעד את היום.\n2. צילמת ליקוי? 📸 ליקויים → שלח לקבלן בלחיצה.\n3. כל בוקר עבור על 🦺 בטיחות וחתום.\nהכול נשמר במכשיר ומגובה לענן.',onbTipBtn:'הבנתי, בוא נתחיל',
+onbTipTitle:'👋 ברוכים הבאים ל-SiteBoss',onbTipBody:'3 צעדים להתחלה:\n1. פתח 📋 יומן ותעד את היום.\n2. צילמת ליקוי? 📸 ליקויים → שלח לקבלן בלחיצה.\n3. כל בוקר עבור על 🦺 בטיחות וחתום.\nהכול נשמר במכשיר, ומגובה לענן אחרי אימות בקוד SMS.',onbTipBtn:'הבנתי, בוא נתחיל',
 expThinking:'⏳ חושב…',expRouted:'מומחה',expSoon:'מנוע ה-AI עוד לא מחובר במכשיר הזה — אבל זיהיתי בדיוק לאיזה מומחה לפנות ובניתי לו את ההנחיה המלאה. כשנחבר את המודל, התשובה המלאה תופיע כאן.',expCtxNote:'הקשר האתר שלך מוזרק אוטומטית',
 faqTitle:'שאלות נפוצות',
 feedbackTitle:'שליחת פנייה למשרד',feedbackType:'סוג הפנייה',fbBug:'תקלה',fbIdea:'הצעה',fbQuestion:'שאלה',
 feedbackText:'פרט את הפנייה',feedbackPlaceholder:'כתוב כאן את הבעיה / ההצעה / השאלה...',feedbackSend:'📨 שלח פנייה',
 feedbackThanks:'✅ הפנייה נשלחה — נטפל בהקדם',feedbackEmpty:'יש לכתוב את תוכן הפנייה',feedbackRefTo:'בהקשר להודעה: ',
-faq1q:'אפשר לעבוד בלי אינטרנט?',faq1a:'כן — הכל נשמר בטלפון ועובד גם בלי קליטה. כשהרשת חוזרת, הנתונים מסתנכרנים לענן אוטומטית.',
+faq1q:'אפשר לעבוד בלי אינטרנט?',faq1a:'כן — הכל נשמר בטלפון ועובד גם בלי קליטה. אם החשבון מאומת בקוד SMS, הנתונים עולים לענן אוטומטית כשהרשת חוזרת.',
 faq2q:'איך מוסיפים את האפליקציה למסך הבית?',faq2a:'אנדרואיד: תפריט 3 הנקודות ← "הוספה למסך הבית". אייפון: כפתור השיתוף ⬆️ ב-Safari ← "הוספה למסך הבית".',
 faq3q:'איך שולחים דוח למשרד?',faq3a:'בסיום יומן/בטיחות לוחצים על "📲 שלח למשרד בוואטסאפ" בדוח. הדוח נשלח כהודעה מסודרת.',
-faq4q:'הנתונים נשמרים? מה אם אחליף טלפון?',faq4a:'כן — הנתונים נשמרים בטלפון וגם בענן. בהחלפת טלפון תתחבר עם אותו מספר והכל יחזור.',
+faq4q:'הנתונים נשמרים? מה אם אחליף טלפון?',faq4a:'אם אימתת את החשבון בקוד SMS — כן. הנתונים נשמרים בטלפון וגם בענן. בטלפון חדש נכנסים עם אותו מספר וקוד SMS, והיומנים, הליקויים, הבטיחות והעובדים חוזרים (צילומי המסמכים של העובדים נשמרים רק בטלפון). בלי אימות — הנתונים רק בטלפון. לאימות: ⚙️ הגדרות.',
 faq5q:'חובה לחתום על היומן?',faq5a:'כן, חתימת מנהל העבודה חובה לקבילות משפטית. ניתן גם לקבל אישור מפקח בנפרד.',backLabel:'חזרה',backToHome:'→ חזרה לדף הקודם',
 installBannerText:'הוסף את SiteBoss למסך הבית',installHow:'איך?',installBtn:'התקן',gotIt:'הבנתי 👍',installTitle:'הוספה למסך הבית 📲',
 installAndroid:'1|לחץ על תפריט 3 הנקודות (⋮) — למעלה או למטה, תלוי בדפדפן|2|בחר "הוספה למסך הבית" (או "התקנת אפליקציה")|3|לחץ "הוסף" / "התקן"|4|האייקון יופיע במסך הבית ✅',
@@ -1215,7 +1243,7 @@ defSeverity:'חומרה',sevUrgent:'🔴 דחוף',sevNormal:'🟠 רגיל',sev
 saveAndSend:'שמור ← שלח לקבלן',btnDone:'✅ בוצע',btnProgress:'⏳ בטיפול',btnWA:'📲 וואטסאפ',msgNewBadge:'חדש',defReopen:'↩ פתח מחדש',
 fixBtn:'🔧 סמן כתוקן',fixTitle:'פרטי התיקון',
 fixBy:'מי ביצע את התיקון',fixByPlaceholder:'שם הקבלן / פועל שתיקן',
-photoRep:'החלף',photoRepLong:'החלף בצילום חדש',obeDocHint:'תעודה או רישיון חדשים? לחץ "החלף בצילום חדש" ועדכן את התוקף.',obeSetExp:'עדכן את תאריך התוקף של התעודה החדשה',
+regConsentPre:'בלחיצה על "כניסה" אני מאשר/ת את',regConsentLink:'תנאי השימוש ומדיניות הפרטיות',regOffers:'אפשר לפנות אליי עם הצעות עבודה, מנהלי עבודה ועובדים (לא חובה)',regCodeTitle:'אימות מספר הטלפון',regCodeBody:'שלחנו קוד בן 6 ספרות ב-SMS. הקוד מבטיח שרק אתה נכנס לנתונים שלך, ומגבה אותם בענן.',regCodeSending:'📩 שולח קוד…',regSkip:'לא מקבל קוד? המשך בלי אימות',regResend:'שלח קוד שוב',regNoVerify:'נכנסת בלי אימות. הנתונים נשמרים רק בטלפון — אפשר לאמת בכל רגע בהגדרות.',regRestoreNoCode:'לא הצלחנו לשלוח קוד. הוחזרו רק פרטי החשבון — את היומנים אפשר להחזיר אחרי אימות בהגדרות.',verifyCardTitle:'🔒 גבה את הנתונים שלך בענן',verifyCardBody:'כרגע היומנים והעובדים שמורים רק בטלפון הזה. אימות בקוד SMS — דקה אחת — מגבה אותם, ואם תחליף טלפון הכול יחזור.',verifyNow:'אמת עכשיו',notNow:'לא עכשיו',restoreBtn:'⬇️ החזר נתונים מהענן',restoreHint:'מוסיף לטלפון רשומות שנמצאות בענן וחסרות כאן. לא מוחק ולא משנה שום דבר קיים.',restoreRunning:'⬇️ מחזיר נתונים מהענן…',restoreDone:'✅ הוחזרו מהענן {n} רשומות',restoreNone:'הכול כבר בטלפון — אין מה להחזיר',restoreFail:'לא הצלחנו להחזיר מהענן — נסה שוב כשיש קליטה',privacySection:'פרטיות',offersToggle:'אפשר לפנות אליי עם הצעות עבודה, מנהלי עבודה ועובדים',photoRep:'החלף',photoRepLong:'החלף בצילום חדש',obeDocHint:'תעודה או רישיון חדשים? לחץ "החלף בצילום חדש" ועדכן את התוקף.',obeSetExp:'עדכן את תאריך התוקף של התעודה החדשה',
 obIdHint:'הקלד את מספר התעודה — אם העובד כבר במערכת, הוא יופיע כאן מיד עם מצב ההדרכות שלו',obExists:'✋ העובד כבר קיים במערכת',obFound:'🔎 נמצא עובד',obOpenCard:'פתח כרטיס עובד',obOnboardedOn:'נקלט ב-',
 obTrainOk:'הדרכת בטיחות בתוקף עד ',obTrainSoonDays:' — נשארו {n} ימים, כדאי לתאם הדרכה תקופתית',obTrainExp:'הדרכת הבטיחות פגה ב-',obTrainNeed:' — צריך הדרכה תקופתית',obTrainShortOk:'הדרכה בתוקף עד ',obTrainShortExp:'הדרכה פגה ב-',obTrainRecent:'הדרכות אחרונות',obTrainInitial:'קליטה ותדריך בטיחות',pbLastShort:'תקופתית אחרונה ',
 obHeightNone:'אין אישור עבודה בגובה',obHeightNoDate:'אישור עבודה בגובה (בלי תאריך תוקף)',obHeightValid:'אישור עבודה בגובה בתוקף עד ',obHeightExpired:'אישור העבודה בגובה פג ב-',
@@ -1238,7 +1266,7 @@ contractorsSection:'קבלני משנה באתר',addContractor:'+ הוסף קב
 addContractorTitle:'הוסף קבלן משנה',cName:'שם הקבלן / חברה',cTrade:'מקצוע / תחום',cPhone:'טלפון',
 tPlaster:'טיח',tElec:'חשמל',tPlumb:'אינסטלציה',tCarpentry:'נגרות',tTiling:'ריצוף',tGypsum:'גבס',tPaint:'צבע',tAlu:'אלומיניום / חלונות',tAC:'מיזוג אוויר',tScaffold:'פיגומים',tOther:'אחר',
 cancel:'ביטול',save:'שמור',archive:'📂 ארכיון',
-offlineNote:'כל הנתונים שמורים בטלפון שלך בלבד · עובד ללא אינטרנט',
+offlineNote:'הנתונים נשמרים בטלפון שלך · עובד גם בלי אינטרנט',
 emptyJournal:'עדיין אין יומנים שמורים.\nצור את הראשון!',emptySafety:'עדיין אין דוחות בטיחות.\nבצע את הבדיקה הראשונה!',
 emptyDefects:'אין ליקויים פתוחים!\nלחץ + להוסיף',emptyDefectsFilter:'אין ליקויים בסטטוס זה',
 deleteConfirm:'למחוק?',deleted:'נמחק',saved:'✅ נשמר בהצלחה!',
@@ -1282,7 +1310,7 @@ regPhone:'رقم الهاتف',
 regCompany:'الشركة / المقاول الرئيسي',regCompanyPh:'اسم الشركة التي تعمل لديها',
 regProject:'اسم المشروع الحالي',regProjectPh:'مثال: برج رامات طوابق 1-12',
 regLang:'اللغة المفضلة',regSubmit:'الدخول إلى التطبيق ←',
-regNote:'البيانات محفوظة في هاتفك فقط',regReturning:'سجّلت سابقاً (على جهاز آخر)؟',regRestoreBtn:'↩️ الدخول برقم الهاتف',regRestoreNeedPhone:'أدخل رقم الهاتف الذي سجّلت به',regRestoreOk:'أهلاً بعودتك، ',regRestoreNotFound:'لا يوجد مدير بهذا الرقم — يرجى التسجيل',regRestoreNoNet:'لا اتصال بالإنترنت — حاول مجدداً',setupProject:'انقر لإعداد المشروع ⚙️',statJournal:'أيام اليومية',statOpen:'عيوب مفتوحة',statSafety:'سلامة الأسبوع',
+regNote:'البيانات محفوظة في هاتفك، وتُنسخ للسحابة بعد التوثيق برمز SMS',regReturning:'سجّلت سابقاً (على جهاز آخر)؟',regRestoreBtn:'↩️ الدخول برقم الهاتف',regRestoreNeedPhone:'أدخل رقم الهاتف الذي سجّلت به',regRestoreOk:'أهلاً بعودتك، ',regRestoreNotFound:'لا يوجد مدير بهذا الرقم — يرجى التسجيل',regRestoreNoNet:'لا اتصال بالإنترنت — حاول مجدداً',setupProject:'انقر لإعداد المشروع ⚙️',statJournal:'أيام اليومية',statOpen:'عيوب مفتوحة',statSafety:'سلامة الأسبوع',
 msgInboxTitle:'رسائل من المكتب',msgBannerTitle:'رسائل جديدة',msgBannerSub:'انقر للقراءة',emptyMsg:'لا توجد رسائل جديدة',msgFrom:'من المكتب',msgOpenLink:'افتح الرابط ←',shareReportWA:'📲 أرسل للمكتب عبر واتساب',msgReply:'↩️ رد',
 advFeaturesTitle:'ميزات متقدمة (مُفعّلة لك)',
 btn4Title:'حضور العمال',btn4Desc:'من في الموقع اليوم ← الساعات ← تقرير حضور',
@@ -1322,18 +1350,18 @@ expIntro:'ماذا تريد؟ اكتب بحرية وسيجيبك الخبير ا
 saveFailFull:'⚠️ لم يُحفظ — الذاكرة ممتلئة. احذف صوراً/تقارير قديمة وحاول ثانية',
 searchPlaceholder:'🔍 بحث (وصف، طابق، مقاول…)',loadMore:'تحميل المزيد',noSearchResults:'لا توجد نتائج',
 exportSection:'تصدير البيانات (Excel/CSV)',exportDefects:'⬇️ العيوب',exportJournals:'⬇️ اليوميات',exportEmpty:'لا توجد بيانات للتصدير',
-phoneSecSection:'تأمين الحساب',phoneSecBtn:'🔒 أمّن حسابك برمز SMS',phoneSecDone:'✅ الحساب موثّق',phoneSecTitle:'توثيق الحساب عبر SMS',phoneSecBody:'سيُرسَل رمز من 6 أرقام إلى هاتفك. التوثيق يضمن وصولك أنت فقط لبياناتك.',phoneSendCode:'إرسال الرمز',phoneCodeSent:'📩 تم إرسال الرمز',phoneEnterCode:'أدخل الرمز الذي وصلك',phoneVerifyBtn:'تحقّق',phoneVerifiedOk:'✅ تم توثيق الحساب',phoneSvcOff:'خدمة التوثيق غير مفعّلة بعد (Phone Auth في الكونسول)',phoneBadCode:'رمز خاطئ، حاول ثانية',
+phoneSecSection:'تأمين الحساب',phoneSecBtn:'🔒 أمّن حسابك برمز SMS',phoneSecDone:'✅ الحساب موثّق',phoneSecTitle:'توثيق الحساب عبر SMS',phoneSecBody:'سيُرسَل رمز من 6 أرقام إلى هاتفك. التوثيق يضمن وصولك أنت فقط لبياناتك.',phoneSendCode:'إرسال الرمز',phoneCodeSent:'📩 تم إرسال الرمز',phoneEnterCode:'أدخل الرمز الذي وصلك',phoneVerifyBtn:'تحقّق',phoneVerifiedOk:'✅ تم توثيق الحساب',phoneSvcOff:'التوثيق عبر SMS غير متاح حالياً — حاول لاحقاً',phoneBadCode:'رمز خاطئ، حاول ثانية',
 syncedToast:'☁️ تمت المزامنة',legalTitle:'شروط الاستخدام والخصوصية',legalLink:'شروط الاستخدام والخصوصية',
-onbTipTitle:'👋 أهلاً بك في SiteBoss',onbTipBody:'3 خطوات للبدء:\n1. افتح 📋 اليومية ووثّق اليوم.\n2. صوّرت عيباً؟ 📸 العيوب → أرسل للمقاول بضغطة.\n3. كل صباح راجع 🦺 السلامة ووقّع.\nكل شيء محفوظ على الجهاز ومنسوخ للسحابة.',onbTipBtn:'فهمت، لنبدأ',
+onbTipTitle:'👋 أهلاً بك في SiteBoss',onbTipBody:'3 خطوات للبدء:\n1. افتح 📋 اليومية ووثّق اليوم.\n2. صوّرت عيباً؟ 📸 العيوب → أرسل للمقاول بضغطة.\n3. كل صباح راجع 🦺 السلامة ووقّع.\nكل شيء محفوظ على الجهاز، ويُنسخ للسحابة بعد التوثيق برمز SMS.',onbTipBtn:'فهمت، لنبدأ',
 expThinking:'⏳ يفكّر…',expRouted:'خبير',expSoon:'محرك الذكاء الاصطناعي غير موصول بعد على هذا الجهاز — لكنني حدّدت الخبير المناسب وبنيت له التعليمات الكاملة. عند توصيل النموذج، ستظهر الإجابة الكاملة هنا.',expCtxNote:'سياق موقعك يُضاف تلقائياً',
 faqTitle:'أسئلة شائعة',
 feedbackTitle:'إرسال رسالة للمكتب',feedbackType:'نوع الرسالة',fbBug:'عطل',fbIdea:'اقتراح',fbQuestion:'سؤال',
 feedbackText:'تفاصيل الرسالة',feedbackPlaceholder:'اكتب هنا المشكلة / الاقتراح / السؤال...',feedbackSend:'📨 إرسال',
 feedbackThanks:'✅ تم إرسال الرسالة — سنعالجها قريباً',feedbackEmpty:'يرجى كتابة محتوى الرسالة',feedbackRefTo:'بخصوص الرسالة: ',
-faq1q:'هل يمكن العمل بدون إنترنت؟',faq1a:'نعم — كل شيء محفوظ على الهاتف ويعمل بدون شبكة. عند عودة الإنترنت تتم المزامنة مع السحابة تلقائياً.',
+faq1q:'هل يمكن العمل بدون إنترنت؟',faq1a:'نعم — كل شيء محفوظ على الهاتف ويعمل بدون شبكة. إذا كان الحساب موثّقاً برمز SMS تُرفع البيانات للسحابة تلقائياً عند عودة الإنترنت.',
 faq2q:'كيف أضيف التطبيق إلى الشاشة الرئيسية؟',faq2a:'أندرويد: قائمة النقاط الثلاث ← "إضافة إلى الشاشة الرئيسية". آيفون: زر المشاركة ⬆️ في Safari ← "إضافة إلى الشاشة الرئيسية".',
 faq3q:'كيف أرسل تقريراً للمكتب؟',faq3a:'في نهاية اليومية/السلامة اضغط "📲 أرسل للمكتب عبر واتساب" في التقرير.',
-faq4q:'هل تُحفظ البيانات؟ ماذا لو غيّرت الهاتف؟',faq4a:'نعم — تُحفظ في الهاتف وفي السحابة. عند تغيير الهاتف ادخل بنفس الرقم وسيعود كل شيء.',
+faq4q:'هل تُحفظ البيانات؟ ماذا لو غيّرت الهاتف؟',faq4a:'إذا وثّقت حسابك برمز SMS — نعم. البيانات محفوظة في الهاتف وفي السحابة. في هاتف جديد ادخل بنفس الرقم ورمز SMS وتعود اليوميات والعيوب والسلامة والعمّال (صور مستندات العمّال تبقى في الهاتف فقط). بدون توثيق — البيانات في الهاتف فقط. للتوثيق: ⚙️ الإعدادات.',
 faq5q:'هل التوقيع على اليومية إلزامي؟',faq5a:'نعم، توقيع مدير العمل إلزامي للحجية القانونية. يمكن أيضاً الحصول على مصادقة المشرف.',backLabel:'رجوع',backToHome:'→ العودة إلى الصفحة السابقة',
 installBannerText:'أضف تطبيق SiteBoss إلى الشاشة الرئيسية',installHow:'كيف؟',installBtn:'تثبيت',gotIt:'فهمت 👍',installTitle:'الإضافة إلى الشاشة الرئيسية 📲',
 installAndroid:'1|اضغط قائمة النقاط الثلاث (⋮) — في الأعلى أو الأسفل حسب المتصفح|2|اختر "إضافة إلى الشاشة الرئيسية" (أو "تثبيت التطبيق")|3|اضغط "إضافة" / "تثبيت"|4|ستظهر الأيقونة على الشاشة الرئيسية ✅',
@@ -1356,7 +1384,7 @@ defSeverity:'الأهمية',sevUrgent:'🔴 عاجل',sevNormal:'🟠 عادي'
 saveAndSend:'احفظ ← أرسل للمقاول',btnDone:'✅ منجز',btnProgress:'⏳ قيد المعالجة',btnWA:'📲 واتساب',msgNewBadge:'جديد',defReopen:'↩ إعادة فتح',
 fixBtn:'🔧 سجّل الإصلاح',fixTitle:'تفاصيل الإصلاح',
 fixBy:'من أجرى الإصلاح',fixByPlaceholder:'اسم المقاول / العامل الذي أصلح',
-photoRep:'استبدال',photoRepLong:'استبدال بصورة جديدة',obeDocHint:'شهادة أو رخصة جديدة؟ اضغط "استبدال بصورة جديدة" وحدّث تاريخ الصلاحية.',obeSetExp:'حدّث تاريخ صلاحية الشهادة الجديدة',
+regConsentPre:'بالضغط على "الدخول" أوافق على',regConsentLink:'شروط الاستخدام وسياسة الخصوصية',regOffers:'يمكن التواصل معي بعروض عمل ومدراء عمل وعمّال (اختياري)',regCodeTitle:'توثيق رقم الهاتف',regCodeBody:'أرسلنا رمزاً من 6 أرقام عبر SMS. الرمز يضمن أنك وحدك تدخل إلى بياناتك، ويحفظها في السحابة.',regCodeSending:'📩 جارٍ إرسال الرمز…',regSkip:'لم يصلك الرمز؟ تابع بدون توثيق',regResend:'أرسل الرمز مجدداً',regNoVerify:'دخلت بدون توثيق. البيانات محفوظة في الهاتف فقط — يمكنك التوثيق في أي وقت من الإعدادات.',regRestoreNoCode:'تعذّر إرسال الرمز. أُعيدت تفاصيل الحساب فقط — يمكن استعادة اليوميات بعد التوثيق في الإعدادات.',verifyCardTitle:'🔒 احفظ بياناتك في السحابة',verifyCardBody:'حالياً اليوميات والعمّال محفوظة في هذا الهاتف فقط. التوثيق برمز SMS — دقيقة واحدة — يحفظها، وإذا غيّرت الهاتف يعود كل شيء.',verifyNow:'وثّق الآن',notNow:'ليس الآن',restoreBtn:'⬇️ استعادة البيانات من السحابة',restoreHint:'يضيف إلى الهاتف سجلات موجودة في السحابة وغير موجودة هنا. لا يحذف ولا يغيّر شيئاً موجوداً.',restoreRunning:'⬇️ جارٍ الاستعادة من السحابة…',restoreDone:'✅ تمت استعادة {n} سجلات من السحابة',restoreNone:'كل شيء موجود في الهاتف — لا شيء للاستعادة',restoreFail:'تعذّرت الاستعادة من السحابة — حاول مجدداً عند توفر الشبكة',privacySection:'الخصوصية',offersToggle:'يمكن التواصل معي بعروض عمل ومدراء عمل وعمّال',photoRep:'استبدال',photoRepLong:'استبدال بصورة جديدة',obeDocHint:'شهادة أو رخصة جديدة؟ اضغط "استبدال بصورة جديدة" وحدّث تاريخ الصلاحية.',obeSetExp:'حدّث تاريخ صلاحية الشهادة الجديدة',
 obIdHint:'اكتب رقم الهوية — إذا كان العامل موجوداً في النظام سيظهر هنا فوراً مع حالة تدريباته',obExists:'✋ العامل موجود في النظام',obFound:'🔎 تم العثور على عامل',obOpenCard:'فتح بطاقة العامل',obOnboardedOn:'استُقبل في ',
 obTrainOk:'تدريب السلامة ساري حتى ',obTrainSoonDays:' — بقي {n} يوماً، يُفضَّل ترتيب تدريب دوري',obTrainExp:'انتهت صلاحية تدريب السلامة في ',obTrainNeed:' — يلزم تدريب دوري',obTrainShortOk:'التدريب ساري حتى ',obTrainShortExp:'انتهى التدريب في ',obTrainRecent:'آخر التدريبات',obTrainInitial:'الاستقبال وتعليمات السلامة',pbLastShort:'آخر تدريب دوري ',
 obHeightNone:'لا يوجد تصريح عمل على ارتفاع',obHeightNoDate:'تصريح عمل على ارتفاع (بدون تاريخ صلاحية)',obHeightValid:'تصريح العمل على ارتفاع ساري حتى ',obHeightExpired:'انتهى تصريح العمل على ارتفاع في ',
@@ -1379,7 +1407,7 @@ contractorsSection:'مقاولو الباطن في الموقع',addContractor:'
 addContractorTitle:'أضف مقاول باطن',cName:'اسم المقاول / الشركة',cTrade:'المهنة / المجال',cPhone:'الهاتف',
 tPlaster:'تبييض',tElec:'كهرباء',tPlumb:'سباكة',tCarpentry:'نجارة',tTiling:'بلاط',tGypsum:'جبس',tPaint:'دهان',tAlu:'ألمنيوم / نوافذ',tAC:'تكييف هواء',tScaffold:'سقالات',tOther:'أخرى',
 cancel:'إلغاء',save:'حفظ',archive:'📂 أرشيف',
-offlineNote:'جميع البيانات محفوظة في هاتفك فقط · يعمل بدون إنترنت',
+offlineNote:'البيانات محفوظة في هاتفك · يعمل بدون إنترنت',
 emptyJournal:'لا توجد يوميات بعد.\nأنشئ الأولى!',emptySafety:'لا توجد تقارير سلامة بعد.\nأجرِ الفحص الأول!',
 emptyDefects:'لا توجد عيوب مفتوحة!\nانقر + للإضافة',emptyDefectsFilter:'لا توجد عيوب بهذه الحالة',
 deleteConfirm:'حذف؟',deleted:'تم الحذف',saved:'✅ تم الحفظ بنجاح!',
@@ -1847,7 +1875,7 @@ function onScreenEnter(id){
   if(id==='s-defects'){renderDefectFilters();renderDefects();}
   if(id==='s-safety')initSafety();
   if(id==='s-safety-history')renderSafetyHistory();
-  if(id==='s-settings')loadSettingsForm();
+  if(id==='s-settings'){loadSettingsForm();loadPrivacyForm();}
   if(id==='s-messages')renderMessages();
   if(id==='s-help')initHelp();
   if(id==='s-legal')renderLegal();
@@ -1900,6 +1928,7 @@ function refreshHome(){
   if(isFeatureOn('modEquipment')){var eqWarn=getEquipment().filter(function(e){var w=eqWorstStatus(e);return w==='expired'||w==='soon';}).length;setHomeBadge('home-mod-equipment',eqWarn>0?String(eqWarn):'','count');}
   sortHomeButtons();
   updateMsgBanner();
+  updateVerifyCard();
 }
 // תג קטן על כפתור בית (✓ ירוק או מונה אדום)
 function setHomeBadge(btnId,text,kind){
@@ -1924,6 +1953,8 @@ function sortHomeButtons(){
   var idMap={'home-mod-journal':'modJournal','home-mod-defects':'modDefects','home-mod-safety':'modSafety','home-mod-presence':'modPresence','home-mod-reminders':'modReminders','home-mod-incidents':'modIncidents','home-mod-onboard':'modOnboard','home-mod-contractors':'modContractors','home-mod-permits':'modPermits','home-mod-equipment':'modEquipment','home-mod-expert':'modExpert'};
   btns.sort(function(a,b){return (u[idMap[b.id]]||0)-(u[idMap[a.id]]||0);});
   btns.forEach(function(b){parent.appendChild(b);});
+  // כרטיס האימות תמיד אחרי כל הכפתורים — לא דוחף אותם למטה
+  var vc=document.getElementById('home-verify-card');if(vc&&vc.parentNode===parent)parent.appendChild(vc);
 }
 // ===================== MESSAGES (from admin) =====================
 function getMessages(){return loadJSON('dk_messages',[]);}
@@ -1970,7 +2001,7 @@ function renderMessages(){
   updateMsgBanner();
 }
 // נקודת כניסה ל-Firebase: נקרא מהמודול כשמגיעות הודעות חדשות
-window._dkOnMessages=function(msgs){saveJSON('dk_messages',msgs);updateMsgBanner();var act=document.querySelector('.screen.active');if(act&&act.id==='s-messages')renderMessages();};
+window._dkOnMessages=function(msgs){var _o=loadJSON('dk_messages',[])||[],_h={},_k=function(m){return (m.ts||0)+'|'+(m.title||'');};msgs=msgs.slice();msgs.forEach(function(m){_h[_k(m)]=1;});_o.forEach(function(m){if(!_h[_k(m)])msgs.push(m);});msgs.sort(function(a,b){return (b.ts||0)-(a.ts||0);});saveJSON('dk_messages',msgs);updateMsgBanner();var act=document.querySelector('.screen.active');if(act&&act.id==='s-messages')renderMessages();};
 // כתיבה לענן נדחתה (חשבון לא מאומת-SMS) — התראה פעם אחת לסשן, במקום "✅ נשמר" כוזב
 window._dkOnCloudDenied=function(){
   if(APP._cloudNudged)return;APP._cloudNudged=true;
@@ -4310,35 +4341,197 @@ function dkOnce(key){if(APP['_b_'+key])return false;APP['_b_'+key]=true;setTimeo
 function _phoneE164(p){p=(p||'').replace(/\D/g,'');if(p.indexOf('972')===0)return '+'+p;if(p.charAt(0)==='0')return '+972'+p.slice(1);return '+'+p;}
 function reflectPhoneVerified(){
   var done=!!localStorage.getItem('dk_phone_verified');
-  var btn=document.getElementById('phone-sec-btn'),ok=document.getElementById('phone-sec-done');
+  var btn=document.getElementById('phone-sec-btn'),ok=document.getElementById('phone-sec-done'),rw=document.getElementById('restore-wrap');
   if(btn)btn.style.display=done?'none':'';
   if(ok)ok.style.display=done?'block':'none';
+  if(rw)rw.style.display=(done&&window._dkQueryOwn)?'block':'none';
+}
+// כותרת והסבר החלון לפי המצב: 'secure' (הגדרות/כרטיס בבית) או 'register'/'restore' (מסך ההרשמה)
+function _phoneLayout(mode){
+  var reg=(mode==='register'||mode==='restore');
+  var t=document.getElementById('phone-title'),b=document.getElementById('phone-body');
+  if(t){t.setAttribute('data-t',reg?'regCodeTitle':'phoneSecTitle');t.textContent=T(t.getAttribute('data-t'));}
+  if(b){b.setAttribute('data-t',reg?'regCodeBody':'phoneSecBody');b.textContent=T(b.getAttribute('data-t'));}
+  var sk=document.getElementById('phone-skip-wrap');if(sk)sk.style.display=reg?'':'none';
+  var mo=document.getElementById('phone-more');if(mo)mo.style.display='none';
 }
 function openPhoneSecure(){
   if(!window._dkSendSmsCode){toast(T('phoneSvcOff'),5000);return;}
+  APP._phoneMode='secure';_phoneLayout('secure');
   document.getElementById('phone-step1').style.display='';document.getElementById('phone-step2').style.display='none';
   var num=document.getElementById('phone-sec-num');if(num)num.value=_phoneE164((APP.settings||{}).managerPhone);
   openModal('modal-phone');
 }
+// הרשמה / כניסה: שולחים קוד ישר למספר שהוקלד, ופותחים את שלב הקוד
+function dkPhoneStart(mode,phone){
+  APP._phoneMode=mode;_phoneLayout(mode);
+  document.getElementById('phone-step1').style.display='none';document.getElementById('phone-step2').style.display='';
+  var c=document.getElementById('phone-sec-code');if(c)c.value='';
+  openModal('modal-phone');
+  _phoneSend(_phoneE164(phone));
+}
+function _phoneSend(e164){
+  APP._phoneNum=e164;
+  clearTimeout(APP._phoneMoreT);var mo=document.getElementById('phone-more');if(mo)mo.style.display='none';
+  APP._phoneMoreT=setTimeout(function(){var m=document.getElementById('phone-more');if(m)m.style.display='block';},20000);
+  toast(T('regCodeSending'),2500);
+  return window._dkSendSmsCode(e164).then(function(){
+    toast(T('phoneCodeSent'),3000);
+    try{document.getElementById('phone-sec-code').focus();}catch(e){}
+  },function(){_phoneSendFailed();});
+}
+// לא נשלח קוד — בהרשמה ובכניסה לא חוסמים: ממשיכים בלי אימות (כרטיס בבית יזכיר לאמת)
+function _phoneSendFailed(){
+  var mo=document.getElementById('modal-phone');if(!mo||mo.classList.contains('hidden'))return; // בוטל בינתיים
+  var m=APP._phoneMode;
+  if(m==='register'){closeModal('modal-phone');APP._phoneMode=null;finishRegistration(false);return;}
+  if(m==='restore'){closeModal('modal-phone');APP._phoneMode=null;restoreProfileOnly(true);return;}
+  toast(T('phoneSvcOff'),5000);
+  // שירות ה-SMS כבוי/תקלה — לא להציק: הכרטיס בבית נעלם לשבועיים
+  APP._phoneMode=null;closeModal('modal-phone');snoozeVerifyCard();
+}
+// ביטול = חזרה למסך (בהרשמה: לתקן את המספר). לא נרשם ולא נחסם — אפשר ללחוץ שוב "כניסה".
+function phoneCancel(){APP._phoneMode=null;clearTimeout(APP._phoneMoreT);closeModal('modal-phone');}
+function phoneResend(){if(APP._phoneNum&&window._dkSendSmsCode)_phoneSend(APP._phoneNum);}
+function phoneSkip(){
+  var m=APP._phoneMode;APP._phoneMode=null;closeModal('modal-phone');
+  if(m==='register')finishRegistration(false);
+  else if(m==='restore')restoreProfileOnly(true);
+}
 function phoneSendCode(){
   if(!window._dkSendSmsCode){toast(T('phoneSvcOff'),5000);return;}
   var phone=_phoneE164(document.getElementById('phone-sec-num').value);
-  toast('…');
-  window._dkSendSmsCode(phone).then(function(){
-    document.getElementById('phone-step1').style.display='none';document.getElementById('phone-step2').style.display='';
-    toast(T('phoneCodeSent'),3000);document.getElementById('phone-sec-code').focus();
-  }).catch(function(){toast(T('phoneSvcOff'),5000);});
+  document.getElementById('phone-step1').style.display='none';document.getElementById('phone-step2').style.display='';
+  _phoneSend(phone);
 }
 function phoneConfirmCode(){
   if(!window._dkVerifySmsCode)return;
   var code=(document.getElementById('phone-sec-code').value||'').replace(/\D/g,'');
   if(code.length<6){toast(T('phoneBadCode'));return;}
   window._dkVerifySmsCode(code).then(function(phoneNum){
-    try{localStorage.setItem('dk_phone_verified',phoneNum||((APP.settings||{}).managerPhone||'1'));}catch(e){}
-    closeModal('modal-phone');reflectPhoneVerified();toast(T('phoneVerifiedOk'),4000);
-    // ברגע שאומת — דחוף לענן את כל מה שכבר נשמר מקומית (לפני האימות זה נחסם). דיליי קטן לוודא שה-token פעיל.
-    setTimeout(function(){try{var n=_dkResyncAll();if(n)toast(APP.lang==='ar'?('☁️ تتم مزامنة بياناتك للسحابة ('+n+')'):('☁️ הנתונים שלך עולים לענן ('+n+')'),5000);}catch(e){}},1500);
+    var m=APP._phoneMode||'secure';APP._phoneMode=null;clearTimeout(APP._phoneMoreT);
+    closeModal('modal-phone');
+    if(m==='register'){finishRegistration(true);_dkAfterVerify(phoneNum);return;}
+    if(m==='restore'){
+      _restoreProfile(APP._restorePhone).then(function(ok){
+        if(!ok){toast(T('regRestoreNotFound'));return;}
+        _dkAfterVerify(phoneNum);
+      }).catch(function(){toast(T('regRestoreNoNet'));});
+      return;
+    }
+    toast(T('phoneVerifiedOk'),4000);
+    _dkAfterVerify(phoneNum);
   }).catch(function(){toast(T('phoneBadCode'),4000);});
+}
+// אחרי אימות: מסמנים מאומת (גם בענן — לעמוד הניהול), דוחפים לענן מה שנשמר רק בטלפון,
+// ובטלפון ריק (טלפון חדש) — מחזירים את כל הרשומות מהענן. בטלפון שיש בו נתונים — לא נוגעים (כפתור בהגדרות).
+function _dkAfterVerify(phoneNum){
+  try{localStorage.setItem('dk_phone_verified',phoneNum||((APP.settings||{}).managerPhone||'1'));}catch(e){}
+  reflectPhoneVerified();updateVerifyCard();
+  var s=APP.settings||{};
+  if(window._dkSync&&s.managerPhone)try{window._dkSync({phone:s.managerPhone,verified:true,verifiedAt:new Date().toISOString()});}catch(e){}
+  var empty=_dkLocalEmpty();
+  // דיליי קטן לוודא שה-token החדש פעיל לפני כתיבה/קריאה
+  setTimeout(function(){
+    if(!empty){try{var n=_dkResyncAll();if(n)toast(APP.lang==='ar'?('☁️ تتم مزامنة بياناتك للسحابة ('+n+')'):('☁️ הנתונים שלך עולים לענן ('+n+')'),5000);}catch(e){}}
+    else dkRestoreFromCloud(true);
+  },1500);
+}
+// טלפון בלי שום רשומת שטח (טלפון חדש / דפדפן חדש)
+function _dkLocalEmpty(){
+  return ['sb_journals','sb_defects','sb_safety','dk_incidents','dk_permits','dk_onboard','dk_equipment','dk_trainings'].every(function(k){
+    var v=null;try{v=localStorage.getItem(k);}catch(e){}return v==null||v==='[]'||v==='';
+  });
+}
+// ===== החזרת נתונים מהענן לטלפון (12.12.2026) =====
+// רק מוסיף: רשומה שכבר קיימת בטלפון (לפי id) לא נדרסת, שום דבר לא נמחק, יומן נעול לא משתנה.
+// תמונות — דרך photoUrls (הענן). צילומי מסמכי העובדים לא בענן — לא חוזרים. חתימות חוזרות (לכספת דרך saveJSON).
+var DK_RESTORE_SETS=[['journals','sb_journals'],['defects','sb_defects'],['safety','sb_safety'],['incidents','dk_incidents'],['permits','dk_permits']];
+function _dkOwnerVariants(){
+  var d=((APP.settings||{}).managerPhone||'').replace(/\D/g,'');if(d.length<9)return [];
+  var n9=d.slice(-9),o=[];[d,'0'+n9,'972'+n9].forEach(function(x){if(o.indexOf(x)<0)o.push(x);});return o;
+}
+function _dkFromCloud(coll,doc){
+  var r={};for(var k in doc){if(k==='owner'||k==='ownerName'||k==='cloudAt'||k==='photoCount')continue;r[k]=doc[k];}
+  if((coll==='journals'||coll==='defects'||coll==='incidents')&&!r.photos)r.photos=[];
+  return r;
+}
+function _dkByIdDesc(a,b){return (Number(b&&b.id)||0)-(Number(a&&a.id)||0);}
+function _dkMergeList(key,recs){
+  var local=loadJSON(key,[])||[];var ids={};
+  local.forEach(function(r){if(r&&r.id!=null)ids[String(r.id)]=1;});
+  var add=recs.filter(function(r){return r&&r.id!=null&&!ids[String(r.id)];});
+  if(!add.length)return 0;
+  return saveJSON(key,local.concat(add).sort(_dkByIdDesc))?add.length:-1;
+}
+function _dkMergeVaulted(key,coll,local,recs){
+  var ids={};local.forEach(function(r){if(r&&r.id!=null)ids[String(r.id)]=1;});
+  var add=recs.filter(function(r){return r&&r.id!=null&&!ids[String(r.id)];});
+  if(!add.length)return Promise.resolve(0);
+  return dkSaveVaulted(key,coll,local.concat(add).sort(_dkByIdDesc)).then(function(ok){return ok?add.length:-1;},function(){return -1;});
+}
+function dkRestoreFromCloud(auto){
+  if(APP._restoring)return Promise.resolve(0);
+  if(!window._dkQueryOwn){if(!auto)toast(T('restoreFail'),5000);return Promise.resolve(0);}
+  var owners=_dkOwnerVariants();if(!owners.length)return Promise.resolve(0);
+  APP._restoring=true;toast(T('restoreRunning'),4000);
+  var colls=['journals','defects','safety','incidents','permits','equipment','onboard','presence'];
+  return DKV.ready.then(function(){
+    return Promise.all(colls.map(function(c){return window._dkQueryOwn(c,owners).then(function(a){return {c:c,docs:a||[]};});}));
+  }).then(function(res){
+    var by={};res.forEach(function(x){by[x.c]=x.docs;});
+    var n=0,fail=false;
+    DK_RESTORE_SETS.forEach(function(p){var r=_dkMergeList(p[1],(by[p[0]]||[]).map(function(d){return _dkFromCloud(p[0],d);}));if(r<0)fail=true;else n+=r;});
+    // הדרכות תקופתיות יושבות בענן באוסף onboard עם kind:'training'
+    var ob=by.onboard||[];
+    var r2=_dkMergeList('dk_trainings',ob.filter(function(d){return d&&d.kind==='training';}).map(function(d){return _dkFromCloud('trainings',d);}));
+    if(r2<0)fail=true;else n+=r2;
+    // נוכחות — רק יום שלא קיים בטלפון
+    (by.presence||[]).forEach(function(d){
+      if(!d||!d.date||!Array.isArray(d.workers))return;var k='pres_'+d.date,had=null;
+      try{had=localStorage.getItem(k);}catch(e){}
+      if(had==null&&saveJSON(k,d.workers))n++;
+    });
+    // מספר היומן הרץ ממשיך מהגבוה ביותר (בלי כפילות "יומן מס׳ 001")
+    try{var mx=0;loadJSON('sb_journals',[]).forEach(function(j){var sv=parseInt(j&&j.serial)||0;if(sv>mx)mx=sv;});
+      if(mx>(parseInt(loadJSON('dk_journal_serial',0))||0))saveJSON('dk_journal_serial',mx);}catch(e){}
+    // עובדים וכלים — דרך הכספת (חתימות)
+    var wk=ob.filter(function(d){return d&&d.kind!=='training';}).map(function(d){return _dkFromCloud('onboard',d);});
+    return Promise.all([
+      _dkMergeVaulted('dk_onboard','onboard',getOnboarded(),wk),
+      _dkMergeVaulted('dk_equipment','equipment',getEquipment(),(by.equipment||[]).map(function(d){return _dkFromCloud('equipment',d);}))
+    ]).then(function(rs){rs.forEach(function(r){if(r<0)fail=true;else n+=r;});return {n:n,fail:fail};});
+  }).then(function(o){
+    APP._restoring=false;
+    if(o.fail)toast(T('restoreFail'),5000);
+    else if(o.n)toast(T('restoreDone').replace('{n}',o.n),5000);
+    else if(!auto)toast(T('restoreNone'),3500);
+    // רענון רק של מסכי רשימה/בית — לא נוגעים בטופס פתוח (יומן/ליקוי באמצע מילוי)
+    try{var a=document.querySelector('.screen.active');
+      if(a&&['s-home','s-settings','s-journal-history','s-defects','s-safety-history','s-onboard','s-equipment','s-incidents-history','s-permits-history','s-presence-history'].indexOf(a.id)>=0)onScreenEnter(a.id);}catch(e){}
+    return o.n;
+  },function(){APP._restoring=false;toast(T('restoreFail'),5000);return 0;});
+}
+// כרטיס עדין בבית למי שלא אימת (מנהלים קיימים) — לא חוסם, "לא עכשיו" = שקט לשבועיים
+function updateVerifyCard(){
+  var c=document.getElementById('home-verify-card');if(!c)return;
+  var snooze=0;try{snooze=parseInt(localStorage.getItem('dk_verify_snooze'))||0;}catch(e){}
+  var show=isFeatureOn('verifyCard')&&!!(APP.settings&&APP.settings.managerName)&&!localStorage.getItem('dk_phone_verified')&&!!window._dkSendSmsCode&&Date.now()>snooze;
+  c.style.display=show?'block':'none';
+}
+function snoozeVerifyCard(){try{localStorage.setItem('dk_verify_snooze',String(Date.now()+14*864e5));}catch(e){}updateVerifyCard();}
+// הסכמה לפניות עסקיות — אפשר לשנות בכל רגע בהגדרות
+function loadPrivacyForm(){var c=document.getElementById('set-offers');if(c)c.checked=!!(APP.settings&&APP.settings.consentOffers);reflectPhoneVerified();}
+function setOffersConsent(on){
+  var now=new Date().toISOString();
+  APP.settings.consentOffers=!!on;APP.settings.consentOffersAt=now;saveJSON('sb_settings',APP.settings);
+  if(window._dkSync&&APP.settings.managerPhone)try{window._dkSync({phone:APP.settings.managerPhone,consentOffers:!!on,consentOffersAt:now});}catch(e){}
+  toast('✅',1500);
+}
+function legalBack(){
+  if(isRegistered()){showScreen('s-home');return;}
+  document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active');});
+  document.getElementById('s-register').classList.add('active');
 }
 // ייצוא CSV (נפתח באקסל) — UTF-8 BOM לעברית, ציטוט בטוח
 function _csvCell(v){v=(v==null?'':String(v));if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
@@ -4436,42 +4629,70 @@ function submitRegistration(){
   // נרמול טלפון לספרות בלבד — מונע חשבונות כפולים ("050-1" מול "0501") ו-docId לא-עקבי
   phone=phone.replace(/\D/g,'');
   if(phone.length<9){toast(APP.lang==='ar'?'رقم هاتف غير صحيح':'מספר טלפון לא תקין');document.getElementById('reg-phone').focus();return;}
-  // שמור הגדרות
-  APP.settings.managerName=name;
-  APP.settings.managerPhone=phone;
-  APP.settings.companyName=company;
-  APP.settings.projectName=project;
+  var offers=!!(document.getElementById('reg-offers')||{}).checked;
+  APP._pendingReg={name:name,phone:phone,company:company,project:project,offers:offers};
+  // קוד SMS (12.12.2026): מגבה לענן ומוודא שהמספר באמת שלו. אין ענן/קליטה → נכנסים בלי אימות, כמו קודם.
+  if(!window._dkSendSmsCode||navigator.onLine===false){finishRegistration(false);return;}
+  dkPhoneStart('register',phone);
+}
+// סיום ההרשמה (עם או בלי אימות). שומר גם את ההסכמה לתנאים ואת ההסכמה (הנפרדת, לא חובה) לפניות עסקיות.
+function finishRegistration(verified){
+  var p=APP._pendingReg;if(!p)return;APP._pendingReg=null;
+  var now=new Date().toISOString();
+  APP.settings.managerName=p.name;
+  APP.settings.managerPhone=p.phone;
+  APP.settings.companyName=p.company;
+  APP.settings.projectName=p.project;
   APP.settings.lang=APP.lang;
   APP.settings.registered=true;
-  APP.settings.registeredAt=new Date().toISOString();
+  APP.settings.registeredAt=now;
+  APP.settings.consentTerms=now;
+  APP.settings.consentOffers=p.offers;APP.settings.consentOffersAt=now;
   saveJSON('sb_settings',APP.settings);
   // שליחה ל-Firebase (אם מחובר)
-  if(window._dkRegister)try{window._dkRegister({name:name,phone:phone,company:company,project:project,lang:APP.lang,registeredAt:APP.settings.registeredAt});}catch(e){}
-  toast((APP.lang==='ar'?'أهلاً ':' ברוך הבא ')+name+' 👋',3000);
+  if(window._dkRegister)try{window._dkRegister({name:p.name,phone:p.phone,company:p.company,project:p.project,lang:APP.lang,registeredAt:now,consentTerms:now,consentOffers:p.offers,consentOffersAt:now});}catch(e){}
+  toast((APP.lang==='ar'?'أهلاً ':' ברוך הבא ')+p.name+' 👋',3000);
   showScreen('s-home');
+  if(!verified)setTimeout(function(){toast(T('regNoVerify'),6500);},3300);
 }
 
-// כניסה/שחזור לפי מספר טלפון — מושך את הפרופיל מהענן (לדפדפן/מכשיר חדש)
+// כניסה/שחזור לפי מספר טלפון (טלפון/דפדפן חדש). מ-12.12.2026: קודם קוד SMS — ואז חוזרים גם הפרופיל וגם כל הרשומות.
+// אם אי אפשר לשלוח קוד (שירות כבוי / תקלה) — נופלים להתנהגות הקודמת: רק פרטי החשבון.
 function restoreByPhone(){
   var phone=document.getElementById('reg-phone').value.trim();
   if(!phone){toast(T('regRestoreNeedPhone'));document.getElementById('reg-phone').focus();return;}
   if(!window._dkFetchManager){toast(T('regRestoreNoNet'));return;}
-  toast('...');
-  window._dkFetchManager(phone).then(function(data){
-    if(!data){toast(T('regRestoreNotFound'));return;}
+  APP._restorePhone=phone;
+  if(window._dkSendSmsCode&&navigator.onLine!==false){dkPhoneStart('restore',phone);return;}
+  restoreProfileOnly(false);
+}
+// מושך את פרופיל המנהל מהענן ושומר בהגדרות. Promise<true|false>
+function _restoreProfile(phone){
+  return window._dkFetchManager(phone).then(function(data){
+    if(!data)return false;
     APP.settings.managerName=data.name||'';
-    APP.settings.managerPhone=data.phone||phone;
+    APP.settings.managerPhone=(data.phone||phone||'').replace(/\D/g,'');
     APP.settings.companyName=data.company||'';
     APP.settings.projectName=data.project||'';
     APP.settings.lang=data.lang||APP.lang;
     APP.settings.registered=true;
     APP.settings.registeredAt=data.registeredAt||new Date().toISOString();
+    if(data.consentTerms)APP.settings.consentTerms=data.consentTerms;
+    if(data.consentOffers!==undefined){APP.settings.consentOffers=!!data.consentOffers;APP.settings.consentOffersAt=data.consentOffersAt||'';}
     saveJSON('sb_settings',APP.settings);
     APP.lang=APP.settings.lang;
     if(data.features){APP.features=data.features;saveJSON('dk_features',APP.features);}
     applyLang();applyFeatures();
     toast(T('regRestoreOk')+(data.name||'')+' 👋',3000);
     showScreen('s-home');
+    return true;
+  });
+}
+function restoreProfileOnly(noCode){
+  toast('...');
+  _restoreProfile(APP._restorePhone).then(function(ok){
+    if(!ok){toast(T('regRestoreNotFound'));return;}
+    if(noCode)setTimeout(function(){toast(T('regRestoreNoCode'),7000);},3300);
   }).catch(function(){toast(T('regRestoreNoNet'));});
 }
 
@@ -4503,6 +4724,8 @@ var ALL_FEATURES=[
   {k:'supervisorApproval',he:'אישור פיקוח ביומן',ar:'مصادقة المشرف',def:false},
   {k:'safetyStages',he:'שאלות בטיחות לפי שלב',ar:'أسئلة سلامة حسب المرحلة',def:false},
   {k:'customTrades',he:'הוספת מקצוע ביומן',ar:'إضافة مهنة',def:false},
+  // כרטיס 'גבה את הנתונים' בבית (12.12.2026) — דלוק כברירת מחדל; הבעלים יכול לכבות למנהל מסוים מעמוד הניהול
+  {k:'verifyCard',he:'הצעה לגבות בענן (קוד SMS)',ar:'اقتراح الحفظ في السحابة (رمز SMS)',def:true},
   // עוזר חכם — כבוי מ-29.10.2026: מ-2.11.2026 Firebase חוסם AI Logic בלי App Check (לא מותקן). לא ב-admin בכוונה, שהפריסט 'מלא' לא ידליק
   {k:'modExpert',he:'עוזר חכם',ar:'مساعد ذكي',def:false}
 ];
@@ -4529,6 +4752,7 @@ function applyFeatures(){
   updateMsgBanner();
   var act=document.querySelector('.screen.active');
   if(act&&act.id==='s-safety')renderSafetyQuestions();
+  updateVerifyCard();
 }
 window._dkOnFeatures=function(f){
   APP.features=f||{};
@@ -4580,26 +4804,38 @@ function init(){
     if(a.id==='s-equipment')renderEquipment();
   }); }catch(_){}
 }
-// תנאי שימוש ופרטיות — טקסט פשוט (תבנית; מומלץ אישור עו"ד לפני פרסום מסחרי)
+// תנאי שימוש ופרטיות (עודכן 12.12.2026): בעל המאגר, מה נאסף ולמה, איפה נשמר, מי רואה, הסכמה לפניות עסקיות, זכויות.
+// לפני הפצה רחבה — לאשר את הנוסח מול עו"ד (מסומן בדוח הבדיקה של 12.12.2026).
 function renderLegal(){
   var el=document.getElementById('legal-body');if(!el)return;
-  var co=(APP.settings&&(APP.settings.companyName||APP.settings.company))||'[שם החברה]';
-  var he='<h3>פרטיות</h3>'
-    +'<p>אפליקציית "SiteBoss" נועדה לתיעוד עבודת מנהלי עבודה בשטח. הנתונים שאתה מזין (יומני עבודה, ליקויים, בטיחות, נוכחות, תמונות, חתימות ומיקום GPS) נשמרים <b>במכשיר שלך</b> ומגובים בענן (Firebase) לצורך שמירה וראות הבעלים/המשרד.</p>'
-    +'<p>אנו אוספים: שם, טלפון, שם חברה/פרויקט, ותכני התיעוד שאתה יוצר. מיקום ה-GPS נאסף בבדיקות בטיחות לצורך תיעוד מקום הבדיקה בלבד.</p>'
-    +'<p>המידע משמש להפעלת השירות בלבד ואינו נמכר לצד שלישי. זכותך לעיין, לתקן או לבקש מחיקה — פנה ל-'+esc(co)+'.</p>'
+  var he='<h3>מי אנחנו</h3>'
+    +'<p>SiteBoss היא אפליקציה למנהלי עבודה באתרי בנייה. בעל השירות ובעל מאגר המידע: <b>יורם ארנון</b>. לכל שאלה או בקשה — כפתור "❓ עזרה ופנייה למשרד" במסך הבית.</p>'
+    +'<h3>מה נאסף</h3>'
+    +'<p>פרטי ההרשמה: שם, טלפון, חברה, פרויקט ושפה. התיעוד שאתה יוצר: יומני עבודה, ליקויים, בדיקות בטיחות (כולל מיקום GPS בזמן הבדיקה), נוכחות, אירועים, היתרים, כלים, תמונות וחתימות. אם הופעלה אצלך קליטת עובדים — גם פרטי העובדים: שם, מספר תעודה, טלפון, קבלן וחתימות. צילומי המסמכים והתמונות של העובדים נשמרים רק בטלפון שלך.</p>'
+    +'<h3>איפה זה נשמר</h3>'
+    +'<p>בטלפון שלך. אחרי אימות החשבון בקוד SMS — גם בענן של Google Firebase (שרתים באירופה ובמקומות נוספים בעולם), לגיבוי ולהחזרת הנתונים בטלפון חדש. בלי אימות — הנתונים נשמרים רק בטלפון, ואם הטלפון אובד הם אובדים.</p>'
+    +'<h3>מי רואה ולמה</h3>'
+    +'<p>אתה, ובעל השירות — לצורך הפעלה, גיבוי ותמיכה. איננו מוכרים ואיננו מעבירים לאף אחד את נתוני האתר שלך או את פרטי העובדים, ופרטי העובדים לעולם לא משמשים לשיווק.</p>'
+    +'<p>אם סימנת "אפשר לפנות אליי" — נוכל לפנות אליך עם הצעות עבודה, מנהלי עבודה ועובדים מהעסקים שלנו. זה לא חובה, ואפשר לבטל בכל רגע ב-⚙️ הגדרות ← פרטיות.</p>'
+    +'<h3>הזכויות שלך</h3>'
+    +'<p>לעיין במידע עליך, לתקן אותו ולבקש למחוק אותו — דרך "❓ עזרה ופנייה למשרד". אין חובה חוקית למסור את הפרטים, אבל בלעדיהם אי אפשר להשתמש בשירות.</p>'
     +'<h3>תנאי שימוש</h3>'
-    +'<p>השירות מסופק כפי-שהוא ("AS IS"). אתה אחראי לדיוק הנתונים שאתה מזין. דוחות בטיחות ויומני עבודה אינם תחליף לחובות החוקיות החלות עליך כמנהל עבודה.</p>'
-    +'<p>שמור גיבוי לתיעוד קריטי. החברה אינה אחראית לאובדן נתונים עקב תקלה, מחיקה או מכשיר פגום.</p>'
-    +'<p style="color:var(--sub);font-size:12px;margin-top:14px;">מסמך זה הוא תבנית לנוחות ואינו ייעוץ משפטי. מומלץ אישור עו"ד לפני שימוש מסחרי.</p>';
-  var ar='<h3>الخصوصية</h3>'
-    +'<p>تطبيق "SiteBoss" مُعدّ لتوثيق عمل مدراء العمل في الموقع. البيانات التي تُدخلها (يوميات، عيوب، سلامة، حضور، صور، توقيعات وموقع GPS) تُحفظ <b>على جهازك</b> وتُنسخ احتياطياً في السحابة (Firebase) للحفظ ولرؤية المالك/المكتب.</p>'
-    +'<p>نجمع: الاسم، الهاتف، اسم الشركة/المشروع، ومحتوى التوثيق الذي تنشئه. يُجمع موقع GPS في فحوصات السلامة لتوثيق مكان الفحص فقط.</p>'
-    +'<p>تُستخدم المعلومات لتشغيل الخدمة فقط ولا تُباع لطرف ثالث. يحق لك الاطلاع والتصحيح وطلب الحذف — تواصل مع '+esc(co)+'.</p>'
+    +'<p>השירות ניתן כמו שהוא, בחינם. אתה אחראי לדיוק מה שאתה מזין. היומנים ודוחות הבטיחות לא מחליפים את החובות החוקיות שלך כמנהל עבודה. מומלץ לאמת את החשבון בקוד SMS כדי שהנתונים יגובו.</p>'
+    +'<p style="color:var(--sub);font-size:12px;margin-top:14px;">עודכן: 12.12.2026</p>';
+  var ar='<h3>من نحن</h3>'
+    +'<p>SiteBoss تطبيق لمدراء العمل في مواقع البناء. صاحب الخدمة وصاحب قاعدة البيانات: <b>يورام أرنون</b>. لأي سؤال أو طلب — زر "❓ مساعدة وتواصل مع المكتب" في الشاشة الرئيسية.</p>'
+    +'<h3>ما الذي نجمعه</h3>'
+    +'<p>تفاصيل التسجيل: الاسم، الهاتف، الشركة، المشروع واللغة. التوثيق الذي تنشئه: يوميات العمل، العيوب، فحوصات السلامة (بما في ذلك موقع GPS وقت الفحص)، الحضور، الحوادث، التصاريح، المعدات، الصور والتوقيعات. إذا فُعّل لديك استقبال العمّال — أيضاً تفاصيل العمّال: الاسم، رقم الوثيقة، الهاتف، المقاول والتوقيعات. صور مستندات العمّال وصورهم تُحفظ في هاتفك فقط.</p>'
+    +'<h3>أين تُحفظ</h3>'
+    +'<p>في هاتفك. بعد توثيق الحساب برمز SMS — أيضاً في سحابة Google Firebase (خوادم في أوروبا وأماكن أخرى في العالم)، للنسخ الاحتياطي ولاستعادة البيانات في هاتف جديد. بدون توثيق — البيانات في الهاتف فقط، وإذا ضاع الهاتف تضيع.</p>'
+    +'<h3>من يرى ولماذا</h3>'
+    +'<p>أنت، وصاحب الخدمة — للتشغيل والنسخ الاحتياطي والدعم. لا نبيع ولا ننقل لأحد بيانات موقعك أو تفاصيل العمّال، وتفاصيل العمّال لا تُستخدم أبداً للتسويق.</p>'
+    +'<p>إذا اخترت "يمكن التواصل معي" — قد نتواصل معك بعروض عمل ومدراء عمل وعمّال من أعمالنا. هذا ليس إلزامياً، ويمكن إلغاؤه في أي وقت من ⚙️ الإعدادات ← الخصوصية.</p>'
+    +'<h3>حقوقك</h3>'
+    +'<p>الاطلاع على المعلومات عنك وتصحيحها وطلب حذفها — عبر "❓ مساعدة وتواصل مع المكتب". لا يوجد إلزام قانوني بتقديم التفاصيل، لكن بدونها لا يمكن استخدام الخدمة.</p>'
     +'<h3>شروط الاستخدام</h3>'
-    +'<p>تُقدَّم الخدمة "كما هي". أنت مسؤول عن دقة البيانات. تقارير السلامة واليوميات ليست بديلاً عن واجباتك القانونية كمدير عمل.</p>'
-    +'<p>احتفظ بنسخة احتياطية للتوثيق الهام. الشركة غير مسؤولة عن فقدان البيانات بسبب عطل أو حذف أو جهاز تالف.</p>'
-    +'<p style="color:var(--sub);font-size:12px;margin-top:14px;">هذا المستند نموذج للتسهيل وليس استشارة قانونية. يُنصح بمراجعة محامٍ قبل الاستخدام التجاري.</p>';
+    +'<p>الخدمة مقدّمة كما هي، مجاناً. أنت مسؤول عن دقة ما تُدخله. اليوميات وتقارير السلامة لا تُغني عن واجباتك القانونية كمدير عمل. يُنصح بتوثيق الحساب برمز SMS لحفظ البيانات.</p>'
+    +'<p style="color:var(--sub);font-size:12px;margin-top:14px;">آخر تحديث: 12.12.2026</p>';
   el.innerHTML=APP.lang==='ar'?ar:he;
 }
 // טיפ ראשון — מוצג פעם אחת אחרי הרשמה, מסביר את 3 הצעדים
@@ -4731,12 +4967,13 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
         setTimeout(fin,4000);
       });
     }catch(e){}
-    const { doc, setDoc, deleteDoc, collection, query, orderBy, onSnapshot, getDocs, getDoc } = fsMod;
+    const { doc, setDoc, deleteDoc, collection, query, orderBy, onSnapshot, getDocs, getDoc, where } = fsMod;
 
     // רישום / עדכון מנהל (id = טלפון מנוקה)
     function upsert(data){
       var id = (data.phone||'').replace(/\D/g,'') || ('u'+Date.now());
-      return setDoc(doc(db,'managers',id), Object.assign({}, data, { lastSeen: new Date().toISOString() }), { merge:true });
+      // .catch — כשל הרשאה/רשת לא שובר כלום (אחרי הקשחת הכללים: מי שלא אימת לא מעדכן פרופיל קיים)
+      return setDoc(doc(db,'managers',id), Object.assign({}, data, { lastSeen: new Date().toISOString() }), { merge:true }).catch(function(){});
     }
     window._dkRegister = upsert;
     window._dkSync = upsert;
@@ -4752,6 +4989,14 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
     window._dkSaveDoc = function(coll, id, data){
       // כשל הרשאה (מנהל שלא אימת SMS → owns() נכשל) — לא לבלוע בשקט: להתריע פעם אחת במקום "✅" כוזב
       try{ return setDoc(doc(db, coll, String(id)), data, { merge:true }).catch(function(e){ if(e&&e.code==='permission-denied'&&window._dkOnCloudDenied)window._dkOnCloudDenied(); }); }catch(e){ return Promise.resolve(); }
+    };
+    window._dkQueryOwn = function(coll, owners){
+      var seen={}, out=[];
+      return Promise.all((owners||[]).map(function(o){
+        return getDocs(query(collection(db, coll), where('owner','==',o))).then(function(snap){
+          snap.forEach(function(d){ if(!seen[d.id]){ seen[d.id]=1; out.push(d.data()); } });
+        });
+      })).then(function(){ return out; });
     };
     window._dkDeleteDoc = function(coll, id){
       try{ return deleteDoc(doc(db, coll, String(id))).catch(function(){}); }catch(e){ return Promise.resolve(); }
@@ -4800,9 +5045,11 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
     window._dkSendSmsCode = async function(phoneE164){
       const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
       const a = authMod.getAuth(app);
-      if(!window.__dkRecaptcha){
-        window.__dkRecaptcha = new authMod.RecaptchaVerifier(a, 'dk-recaptcha', { size:'invisible' });
-      }
+      try{ if(window.__dkRecaptcha) window.__dkRecaptcha.clear(); }catch(e){}
+      window.__dkRecaptcha=null;
+      var box=document.getElementById('dk-recaptcha'), rcId='dk-rc-'+Date.now();
+      if(box) box.innerHTML='<div id="'+rcId+'"></div>';
+      window.__dkRecaptcha = new authMod.RecaptchaVerifier(a, box?rcId:'dk-recaptcha', { size:'invisible' });
       _dkPhoneConfirm = await authMod.signInWithPhoneNumber(a, phoneE164, window.__dkRecaptcha);
       return true;
     };
@@ -4812,6 +5059,7 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
       return (cred && cred.user && cred.user.phoneNumber) || null;
     };
 
+    try{ if(window.updateVerifyCard) updateVerifyCard(); if(window.reflectPhoneVerified) reflectPhoneVerified(); }catch(e){}
     // משיכת הפיצ'רים שהבעלים הדליק למנהל + האזנה חיה לשינויים
     function myPhoneId(){try{return(JSON.parse(localStorage.getItem('sb_settings')||'{}').managerPhone||'').replace(/\D/g,'');}catch(e){return '';}}
     function applyMgrFeatures(){
@@ -4829,14 +5077,17 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
     // האזנה להודעות מהמשרד
     var qy = query(collection(db,'messages'), orderBy('createdAt','desc'));
     function myPhoneDigits(){try{return(JSON.parse(localStorage.getItem('sb_settings')||'{}').managerPhone||'').replace(/\D/g,'');}catch(e){return '';}}
-    function processSnap(snap){
-      var myPhone = myPhoneDigits();
+    function myPhone9(){ var d=myPhoneDigits(); return d.length>=9 ? d.slice(-9) : ''; }
+    function processSnap(snap){ var a=[]; snap.forEach(function(d){ a.push(d); }); processDocs(a); }
+    function processDocs(docs){
+      var myPhone = myPhoneDigits(), p9 = myPhone9();
       if(!myPhone) return; // עדיין אין טלפון — נחכה לקריאה הבאה
-      var msgs=[];
-      snap.forEach(function(d){
+      var msgs=[], seen={};
+      docs.forEach(function(d){
+        if(seen[d.id]) return; seen[d.id]=1;
         var m=d.data();
         var aud=m.audience;
-        var forMe = aud==='all' || (Array.isArray(aud) && aud.indexOf(myPhone)>=0);
+        var forMe = aud==='all' || (Array.isArray(aud) && aud.indexOf(myPhone)>=0) || (p9 && Array.isArray(m.audience9) && m.audience9.indexOf(p9)>=0);
         if(!forMe) return;
         var ts = m.createdAt && m.createdAt.toDate ? m.createdAt.toDate().getTime() : Date.now();
         msgs.push({ ts:ts, title:m.title||'', body:m.body||'', link:m.link||'' });
@@ -4848,7 +5099,16 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
     window._dkFetchMessages = function(tries){
       tries=tries||0;
       return getDocs(qy).then(function(snap){ _fetchedOk=true; processSnap(snap); })
-        .catch(function(){ if(tries<8) setTimeout(function(){window._dkFetchMessages(tries+1);}, 1500); });
+        .catch(function(e){
+          if(e && e.code==='permission-denied'){
+            var p9=myPhone9(), jobs=[getDocs(query(collection(db,'messages'), where('audience','==','all')))];
+            if(p9) jobs.push(getDocs(query(collection(db,'messages'), where('audience9','array-contains',p9))));
+            return Promise.all(jobs.map(function(j){ return j.catch(function(){ return null; }); })).then(function(snaps){
+              var a=[]; snaps.forEach(function(sn){ if(sn) sn.forEach(function(d){ a.push(d); }); }); processDocs(a);
+            });
+          }
+          if(tries<8) setTimeout(function(){window._dkFetchMessages(tries+1);}, 1500);
+        });
     };
     window._dkFetchMessages(0);
     // מאזין חי לעדכונים בזמן אמת בזמן שהאפליקציה פתוחה
