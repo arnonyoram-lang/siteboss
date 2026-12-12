@@ -225,6 +225,21 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
   .report-container{padding:0!important;}
   @page{margin:14mm;}
 }
+/* סיור היכרות למנהל חדש (12.12.2026) */
+#dk-tour{position:fixed;inset:0;z-index:9500;background:rgba(10,26,47,.72);display:flex;align-items:center;justify-content:center;padding:14px;}
+.tour-card{background:#fff;border-radius:16px;max-width:380px;width:100%;max-height:calc(100vh - 28px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.35);}
+.tour-img{background:var(--container);flex:0 0 auto;aspect-ratio:15/16;max-height:44vh;overflow:hidden;border-bottom:1px solid var(--border);}
+.tour-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;}
+.tour-body{padding:14px 18px 4px;}
+.tour-title{font-size:19px;font-weight:900;margin-bottom:6px;color:var(--navy);}
+.tour-text{font-size:15px;line-height:1.65;color:var(--text);white-space:pre-line;}
+.tour-dots{display:flex;gap:6px;justify-content:center;padding:10px 0 6px;}
+.tour-dots span{width:8px;height:8px;border-radius:4px;background:var(--border);transition:width .2s;}
+.tour-dots span.on{background:var(--accent);width:22px;}
+.tour-nav{display:flex;gap:8px;padding:6px 16px 16px;}
+.tour-nav .btn{min-height:48px;margin:0;}
+#dk-video{position:fixed;inset:0;z-index:9600;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;}
+#dk-video video{max-width:100%;max-height:calc(100% - 76px);border-radius:10px;background:#000;}
 </style>
 </head>
 <body>
@@ -413,6 +428,11 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
     <div style="width:40px"></div>
   </div>
   <div class="screen-body">
+    <div class="card" id="help-start-card">
+      <div class="card-title" data-t="helpStartTitle"></div>
+      <button class="btn btn-outline" style="margin-bottom:8px;min-height:48px;" onclick="openTour(true)"><span data-t="helpTour"></span></button>
+      <button class="btn btn-outline" style="min-height:48px;" onclick="openTourVideo()"><span data-t="helpVideo"></span></button>
+    </div>
     <div class="card">
       <div class="card-title" data-t="faqTitle"></div>
       <div id="faq-list"></div>
@@ -1164,7 +1184,7 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
 // ===== אבחון (12.12.2026): יומן תקלות אוטומטי + מדדי שימוש יומיים =====
 // תקלה בטלפון של מנהל → נשמרת בתור קטן בטלפון → עולה לענן (אוסף feedback, kind:'error') → "⚙️ תקלות אוטומטיות" בעמוד הניהול.
 // עד 5 דיווחים ביום למכשיר, כל תקלה פעם אחת ביום. בלי תוכן רשומות — רק הודעת השגיאה, איפה, ומסך.
-var DK_VER='2026.12.12-3';
+var DK_VER='2026.12.12-4';
 function dkOS(){var u=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return 'ios';if(/Android/i.test(u))return 'android';return 'desktop';}
 function dkStandalone(){try{return !!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);}catch(e){return false;}}
 function _dkDay(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -1280,7 +1300,14 @@ permHistTitle:'היתרים שהונפקו',permHistEmpty:'לא הונפקו ה�
 presTitle:'נוכחות עובדים',presOnSite:'נמצאים באתר עכשיו',presAddTitle:'הוסף עובד שנכנס',presNamePh:'שם העובד',presTradePh:'מקצוע / קבלן (אופציונלי)',presAddBtn:'➕ סמן כנכנס',presListTitle:'רשימת נוכחות היום',presShare:'📲 שלח דוח נוכחות',presCheckout:'יציאה',presIn:'נכנס',presOut:'יצא',presEmpty:'עדיין לא נכנסו עובדים היום',presHistTitle:'היסטוריית נוכחות',presHistEmpty:'אין היסטוריית נוכחות',presWorkers:'עובדים',
 remTitle:'תזכורות ומשימות',remSmartTitle:'התראות אוטומטיות',remMyTitle:'התזכורות שלי',remPlaceholder:'תזכורת חדשה...',remAddBtn:'➕ הוסף תזכורת',remEmpty:'אין תזכורות',remNoAlerts:'✅ אין התראות — הכל מעודכן',remOverdue:'ליקוי באיחור: ',remSafetyToday:'לא בוצעה בדיקת בטיחות היום',remTasksTomorrow:'משימות מהיומן האחרון: ',remDone:'בוצע',remDate:'עד: ',
 helpLink:'❓ עזרה ופנייה למשרד',helpTitle:'עזרה ופנייה',
-copyYesterday:'📋 המשך מאתמול',noLastJournal:'אין יומן קודם להעתקה',draftRestored:'💾 שוחזרה טיוטה שלא נשמרה',copiedYesterday:'הועתק מהיומן האחרון — עדכן ושמור',
+copyYesterday:'📋 המשך מאתמול',
+tour1T:'👋 ברוך הבא ל-SiteBoss',tour1B:'כל בוקר מתחילים מכאן:\n📋 יומן · 📸 ליקויים · 🦺 בטיחות\nהכפתור שאתה משתמש בו הכי הרבה עולה לבד למעלה.',
+tour2T:'📋 יומן עבודה בדקה',tour2B:'כותבים מה עשינו היום, כמה עובדים, מזג אוויר ותמונות — וחותמים.\n"המשך מאתמול" ממלא לך את הצוות של אתמול.',
+tour3T:'📸 ליקוי — ישר לקבלן',tour3B:'מצלמים, כותבים מילה ובוחרים קבלן.\n"שמור ← שלח לקבלן" פותח וואטסאפ אליו עם פרטי הליקוי.',
+tour4T:'🦺 בטיחות יומית',tour4B:'עונים ✅ או ❌ על כל שאלה. ❌ פותח מצלמה לתיעוד.\nבסוף חותמים — והבדיקה נשמרת עם תאריך ושעה.',
+tour5T:'📲 שני דברים חשובים',tour5B:'הוסף את האפליקציה למסך הבית — כך היא נפתחת כמו כל אפליקציה, ובאייפון הנתונים לא נמחקים.\n🔒 גבה את הנתונים בקוד SMS — כדי שיחזרו גם בטלפון חדש.',
+tourNext:'הבא ←',tourPrev:'→ הקודם',tourSkip:'דלג',tourStart:'בוא נתחיל 👍',tourVideo:'▶️ סרטון הדרכה של דקה',tourVideoClose:'סגור',
+helpStartTitle:'🎓 איך מתחילים',helpTour:'👆 סיור קצר באפליקציה',helpVideo:'▶️ סרטון הדרכה (דקה)',noLastJournal:'אין יומן קודם להעתקה',draftRestored:'💾 שוחזרה טיוטה שלא נשמרה',copiedYesterday:'הועתק מהיומן האחרון — עדכן ושמור',
 moreDetails:'פרטים נוספים (מיקום, יעד, חומרה)',dupDefect:'⧉ שכפל',btnCall:'📞 חייג',dlTomorrow:'מחר',dl3days:'3 ימים',dlWeek:'שבוע',
 doneToday:'✓ בוצע היום',digestBtn:'📤 שלח סיכום יום למשרד',digestEmpty:'אין עדיין נתונים להיום',sameCrew:'👥 אותו צוות כמו אתמול',noPrevCrew:'אין רשימת נוכחות קודמת',presInTime:'שעת כניסה',
 btnExpTitle:'עוזר חכם',btnExpDesc:'נהלים, סיכונים, מכתבים, החלטות',expTitle:'🧠 עוזר חכם',expPlaceholder:'כתוב מה צריך — נוהל בטיחות, מכתב לקבלן, סיכום פגישה, מה הסיכונים…',
@@ -1421,7 +1448,14 @@ permHistTitle:'التصاريح الصادرة',permHistEmpty:'لم تصدر ت�
 presTitle:'حضور العمال',presOnSite:'موجودون في الموقع الآن',presAddTitle:'أضف عاملاً دخل',presNamePh:'اسم العامل',presTradePh:'مهنة / مقاول (اختياري)',presAddBtn:'➕ سجّل دخول',presListTitle:'قائمة الحضور اليوم',presShare:'📲 أرسل تقرير الحضور',presCheckout:'خروج',presIn:'دخل',presOut:'خرج',presEmpty:'لم يدخل عمال بعد اليوم',presHistTitle:'سجل الحضور',presHistEmpty:'لا يوجد سجل حضور',presWorkers:'عمال',
 remTitle:'تذكيرات ومهام',remSmartTitle:'تنبيهات تلقائية',remMyTitle:'تذكيراتي',remPlaceholder:'تذكير جديد...',remAddBtn:'➕ أضف تذكير',remEmpty:'لا توجد تذكيرات',remNoAlerts:'✅ لا تنبيهات — كل شيء محدّث',remOverdue:'عيب متأخر: ',remSafetyToday:'لم يتم فحص السلامة اليوم',remTasksTomorrow:'مهام من آخر يومية: ',remDone:'تم',remDate:'حتى: ',
 helpLink:'❓ مساعدة وتواصل مع المكتب',helpTitle:'مساعدة وتواصل',
-copyYesterday:'📋 متابعة من الأمس',noLastJournal:'لا توجد يومية سابقة للنسخ',draftRestored:'💾 استُعيدت مسودة غير محفوظة',copiedYesterday:'نُسخ من آخر يومية — حدّث واحفظ',
+copyYesterday:'📋 متابعة من الأمس',
+tour1T:'👋 أهلاً بك في SiteBoss',tour1B:'كل صباح تبدأ من هنا:\n📋 اليومية · 📸 العيوب · 🦺 السلامة\nالزر الذي تستعمله أكثر يصعد وحده إلى الأعلى.',
+tour2T:'📋 يومية العمل بدقيقة',tour2B:'اكتب ماذا أنجزنا اليوم، عدد العمال، الطقس والصور — ثم وقّع.\n"متابعة من الأمس" يملأ لك طاقم الأمس.',
+tour3T:'📸 عيب — مباشرة للمقاول',tour3B:'صوّر، اكتب كلمة واختر المقاول.\n"احفظ ← أرسل للمقاول" يفتح واتساب إليه مع تفاصيل العيب.',
+tour4T:'🦺 السلامة اليومية',tour4B:'أجب ✅ أو ❌ على كل سؤال. ❌ يفتح الكاميرا للتوثيق.\nفي النهاية وقّع — ويُحفظ الفحص مع التاريخ والساعة.',
+tour5T:'📲 أمران مهمان',tour5B:'أضف التطبيق إلى الشاشة الرئيسية — هكذا يُفتح مثل أي تطبيق، وعلى الآيفون لا تُمحى البيانات.\n🔒 احفظ البيانات برمز SMS — لكي تعود أيضاً في هاتف جديد.',
+tourNext:'التالي ←',tourPrev:'→ السابق',tourSkip:'تخطٍّ',tourStart:'لنبدأ 👍',tourVideo:'▶️ فيديو إرشادي لدقيقة',tourVideoClose:'إغلاق',
+helpStartTitle:'🎓 كيف تبدأ',helpTour:'👆 جولة قصيرة في التطبيق',helpVideo:'▶️ فيديو إرشادي (دقيقة)',noLastJournal:'لا توجد يومية سابقة للنسخ',draftRestored:'💾 استُعيدت مسودة غير محفوظة',copiedYesterday:'نُسخ من آخر يومية — حدّث واحفظ',
 moreDetails:'تفاصيل إضافية (موقع، موعد، أهمية)',dupDefect:'⧉ تكرار',btnCall:'📞 اتصل',dlTomorrow:'غداً',dl3days:'3 أيام',dlWeek:'أسبوع',
 doneToday:'✓ تم اليوم',digestBtn:'📤 أرسل ملخص اليوم للمكتب',digestEmpty:'لا توجد بيانات لليوم بعد',sameCrew:'👥 نفس طاقم الأمس',noPrevCrew:'لا توجد قائمة حضور سابقة',presInTime:'وقت الدخول',
 btnExpTitle:'مساعد ذكي',btnExpDesc:'إجراءات، مخاطر، رسائل، قرارات',expTitle:'🧠 مساعد ذكي',expPlaceholder:'اكتب ما تحتاجه — إجراء سلامة، رسالة لمقاول، تلخيص اجتماع، ما المخاطر…',
@@ -4808,6 +4842,8 @@ var ALL_FEATURES=[
   {k:'customTrades',he:'הוספת מקצוע ביומן',ar:'إضافة مهنة',def:false},
   // כרטיס 'גבה את הנתונים' בבית (12.12.2026) — דלוק כברירת מחדל; הבעלים יכול לכבות למנהל מסוים מעמוד הניהול
   {k:'verifyCard',he:'הצעה לגבות בענן (קוד SMS)',ar:'اقتراح الحفظ في السحابة (رمز SMS)',def:true},
+  // סיור היכרות שנפתח פעם אחת אחרי ההרשמה (12.12.2026). מי שכבר ראה את הפתק הישן (dk_onboard_tip) לא רואה. הבעלים יכול לכבות מעמוד הניהול
+  {k:'welcomeTour',he:'סיור היכרות למנהל חדש',ar:'جولة تعريفية للمدير الجديد',def:true,noPref:true},
   // עוזר חכם — כבוי מ-29.10.2026: מ-2.11.2026 Firebase חוסם AI Logic בלי App Check (לא מותקן). לא ב-admin בכוונה, שהפריסט 'מלא' לא ידליק
   {k:'modExpert',he:'עוזר חכם',ar:'مساعد ذكي',def:false}
 ];
@@ -4848,7 +4884,7 @@ function toggleUserPref(k,on){
 function renderFeaturePrefs(){
   var wrap=document.getElementById('feature-prefs');if(!wrap)return;
   // כל הפיצ'רים שזמינים למנהל (כולל מודולים) — שיוכל להסתיר מה שלא בשימוש
-  var avail=ALL_FEATURES.filter(function(f){return featAvailable(f.k);});
+  var avail=ALL_FEATURES.filter(function(f){return featAvailable(f.k)&&!f.noPref;});
   if(avail.length<=0){wrap.style.display='none';wrap.innerHTML='';return;}
   wrap.style.display='block';
   var h='<div class="card-title" style="margin-top:6px;">⭐ '+T('advFeaturesTitle')+'</div>';
@@ -4923,10 +4959,48 @@ function renderLegal(){
   el.innerHTML=APP.lang==='ar'?ar:he;
 }
 // טיפ ראשון — מוצג פעם אחת אחרי הרשמה, מסביר את 3 הצעדים
+// ===== סיור היכרות (12.12.2026): 5 כרטיסים עם צילום מסך אמיתי (tour/<he|ar>-<n>.webp, נוצרים ב-scripts/make-tour-media.js) =====
+var DK_TOUR_N=5;
+function _tourLang(){return APP.lang==='ar'?'ar':'he';}
+function openTour(fromHelp){
+  var ov=document.getElementById('dk-tour');
+  if(!ov){ov=document.createElement('div');ov.id='dk-tour';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.appendChild(ov);
+    // החלקה ימינה/שמאלה בין הכרטיסים
+    ov.addEventListener('touchstart',function(e){APP._tourX=e.touches[0].clientX;},{passive:true});
+    ov.addEventListener('touchend',function(e){if(APP._tourX==null)return;var dx=e.changedTouches[0].clientX-APP._tourX;APP._tourX=null;if(Math.abs(dx)<50)return;tourGo((dx>0)===(document.documentElement.dir!=='ltr')?1:-1);},{passive:true});}
+  APP._tourI=0;APP._tourFromHelp=!!fromHelp;renderTour();
+}
+function renderTour(){
+  var ov=document.getElementById('dk-tour');if(!ov)return;
+  var i=APP._tourI||0,n=DK_TOUR_N,last=i===n-1,lg=_tourLang(),dots='';
+  for(var d=0;d<n;d++)dots+='<span class="'+(d===i?'on':'')+'"></span>';
+  ov.innerHTML='<div class="tour-card">'
+    +'<div class="tour-img"><img src="tour/'+lg+'-'+(i+1)+'.webp" alt="" onerror="this.parentNode.style.display=\'none\'"></div>'
+    +'<div class="tour-body"><div class="tour-title">'+esc(T('tour'+(i+1)+'T'))+'</div><div class="tour-text">'+esc(T('tour'+(i+1)+'B'))+'</div></div>'
+    +'<div class="tour-dots" aria-hidden="true">'+dots+'</div>'
+    +(last?'<div style="padding:0 16px 4px;"><button class="btn btn-outline" style="width:100%;min-height:46px;margin:0;" onclick="openTourVideo()">'+esc(T('tourVideo'))+'</button></div>':'')
+    +'<div class="tour-nav">'
+    +(i>0?'<button class="btn btn-gray" style="flex:1;" onclick="tourGo(-1)">'+esc(T('tourPrev'))+'</button>'
+         :'<button class="btn btn-gray" style="flex:1;" onclick="closeTour()">'+esc(T('tourSkip'))+'</button>')
+    +'<button class="btn btn-blue" style="flex:2;" onclick="'+(last?'closeTour()':'tourGo(1)')+'">'+esc(T(last?'tourStart':'tourNext'))+'</button>'
+    +'</div></div>';
+  // הכרטיס הבא — טוען מראש את התמונה שלו
+  if(!last){var im=new Image();im.src='tour/'+lg+'-'+(i+2)+'.webp';}
+}
+function tourGo(d){APP._tourI=Math.max(0,Math.min(DK_TOUR_N-1,(APP._tourI||0)+d));renderTour();}
+function closeTour(){try{localStorage.setItem('dk_onboard_tip','1');}catch(e){}var el=document.getElementById('dk-tour');if(el)el.remove();}
+function openTourVideo(){
+  var lg=_tourLang(),ov=document.getElementById('dk-video');
+  if(!ov){ov=document.createElement('div');ov.id='dk-video';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.appendChild(ov);}
+  ov.innerHTML='<video src="tour/siteboss-'+lg+'.mp4" poster="tour/poster-'+lg+'.jpg" controls playsinline autoplay preload="metadata"></video>'
+    +'<button class="btn btn-gray" style="margin-top:12px;min-width:170px;min-height:48px;" onclick="closeTourVideo()">'+esc(T('tourVideoClose'))+'</button>';
+}
+function closeTourVideo(){var el=document.getElementById('dk-video');if(!el)return;var v=el.querySelector('video');if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(e){}}el.remove();}
 function maybeShowOnboardTip(){
   try{ if(localStorage.getItem('dk_onboard_tip')==='1')return; }catch(e){}
   if(!(APP.settings&&APP.settings.registered))return;
-  if(document.getElementById('dk-onbtip'))return;
+  if(document.getElementById('dk-onbtip')||document.getElementById('dk-tour'))return;
+  if(isFeatureOn('welcomeTour')){openTour(false);return;}
   var ov=document.createElement('div');ov.id='dk-onbtip';
   ov.style.cssText='position:fixed;inset:0;z-index:9500;background:rgba(15,61,122,.6);display:flex;align-items:center;justify-content:center;padding:22px;';
   ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:22px;max-width:360px;width:100%;box-shadow:0 14px 40px rgba(0,0,0,.3);">'

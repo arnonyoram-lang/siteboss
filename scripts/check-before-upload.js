@@ -46,6 +46,7 @@ if (HOOK) {
   try { if (fs.readFileSync(stamp, 'utf8').trim() === SHA) { console.log('בדיקה לפני העלאה: הגרסה הזו כבר נבדקה ועברה ✓'); process.exit(0); } } catch (e) {}
 }
 function readNew(name) { return SHA ? git(['show', SHA + ':' + name]) : fs.readFileSync(path.join(ROOT, name), 'utf8'); }
+function readNewBuf(name) { try { return SHA ? cp.execFileSync('git', GIT.concat(['show', SHA + ':' + name]), { cwd: ROOT, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }) : fs.readFileSync(path.join(ROOT, name)); } catch (e) { return null; } }
 function readOld(name) { try { return git(['show', OLD_REF + ':' + name]); } catch (e) { return null; } }
 function existsNew(name) {
   if (!SHA) return fs.existsSync(path.join(ROOT, name));
@@ -94,6 +95,12 @@ checkScripts('admin.html', admin);
 
 try { JSON.parse(readNew('manifest.json').replace(/^﻿/, '')); } catch (e) { fail('manifest.json לא תקין: ' + e.message); }
 if (!existsNew('sw.js')) fail('sw.js חסר');
+// סיור ההיכרות: האפליקציה מפנה לקבצים האלה (נוצרים ב-scripts/make-tour-media.js)
+if (/function openTour\(/.test(app)) {
+  const need = ['he', 'ar'].flatMap(l => [1, 2, 3, 4, 5].map(n => 'tour/' + l + '-' + n + '.webp').concat(['tour/siteboss-' + l + '.mp4', 'tour/poster-' + l + '.jpg']));
+  const miss = need.filter(f => !existsNew(f));
+  if (miss.length) fail('חסרים קבצי סיור (להריץ node scripts/make-tour-media.js ולהוסיף ל-git): ' + miss.join(', '));
+}
 // השומר של מחמוד: אסור שתהיה כתובת משלו למאגר הזה
 if (existsNew('CNAME')) fail('יש קובץ CNAME במאגר — זה יפנה את הכתובת של המנהלים הקיימים (מחמוד) ויאבד להם את הנתונים. למחוק!');
 try {
@@ -195,6 +202,8 @@ const WALK = String.raw`(async function(lang){
   try{var s=loadJSON('sb_safety',[]);if(s[0]){showSafetyReportById(s[0].id);await look('safety-report');}}catch(e){R.bad.push('safety report: '+e.message);}
   try{var w=getOnboarded();if(w[0]){viewOnboard(w[0].id);await look('worker-card');}}catch(e){R.bad.push('worker card: '+e.message);}
   try{showScreen('s-home');await look('home-again');}catch(e){R.bad.push('home: '+e.message);}
+  try{if(typeof openTour==='function'){openTour(true);for(var t=0;t<5;t++){await __w(250);var im=document.querySelector('.tour-img img');if(!im||!im.complete||!im.naturalWidth)R.bad.push('tour card '+(t+1)+': picture did not load');await look('tour-'+(t+1));if(t<4)tourGo(1);}
+      openTourVideo();await __w(400);var v=document.querySelector('#dk-video video');if(!v||v.error)R.bad.push('tour video: '+(v&&v.error&&v.error.code));closeTourVideo();closeTour();}}catch(e){R.bad.push('tour: '+e.message);}
   return R;
 })`;
 
@@ -210,7 +219,8 @@ async function runBrowser() {
     '/manifest.json': readNew('manifest.json')
   };
   const server = http.createServer((req, res) => {
-    const u = req.url.split('?')[0], body = files[u];
+    const u = req.url.split('?')[0]; let body = files[u];
+    if (body == null && /^\/tour\/[\w.-]+\.(webp|jpg|mp4)$/.test(u)) { body = readNewBuf(u.slice(1)); if (body) { res.writeHead(200, { 'Content-Type': u.endsWith('.webp') ? 'image/webp' : u.endsWith('.jpg') ? 'image/jpeg' : 'video/mp4' }); res.end(body); return; } }
     if (body == null) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'Content-Type': u.endsWith('.js') ? 'text/javascript; charset=utf-8' : u.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(body);

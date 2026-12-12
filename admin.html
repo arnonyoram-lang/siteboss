@@ -517,6 +517,7 @@ var ADV_FEATURES=[
   {k:'supervisorApproval',l:'אישור פיקוח',def:false,name:'אישור פיקוח ביומן',desc:'החתמת מפקח מטעם המזמין על דוח היומן.'},
   {k:'safetyStages',l:'בטיחות לפי שלב',def:false,name:'שאלות בטיחות לפי שלב',desc:'שאלות ייעודיות לשלב: שלד/גמר/פיגומים/חפירות.'},
   {k:'customTrades',l:'הוספת מקצוע',def:false,name:'הוספת מקצוע ביומן',desc:'הוספת מקצועות לטבלת כוח האדם.'},
+  {k:'welcomeTour',l:'סיור היכרות',def:true,silent:true,name:'סיור היכרות למנהל חדש',desc:'5 כרטיסים עם צילומי מסך שנפתחים פעם אחת אחרי ההרשמה (וגם ממסך העזרה). מנהל שכבר עובד לא רואה אותו.'},
   {k:'verifyCard',l:'הצעת גיבוי SMS',def:true,silent:true,name:'כרטיס "גבה את הנתונים" בבית',desc:'כרטיס עדין בבית שמציע למנהל שלא אימת לאמת בקוד SMS. אפשר לכבות למנהל מסוים.'}
 ];
 var PROFILES=[
@@ -753,6 +754,8 @@ function inviteDefault(){
     +'📸 צלם ליקוי ← שלח לקבלן\n'
     +'🦺 בדיקת בטיחות יומית חתומה\n\n'
     +'👈 *לכניסה לחץ כאן:*\n'+APP_LINK+'\n\n'
+    +'🎬 *סרטון של דקה — איך מתחילים:*\n'+APP_LINK+'tour/siteboss-he.mp4\n'
+    +'🎬 فيديو بالعربية: '+APP_LINK+'tour/siteboss-ar.mp4\n\n'
     +'בפעם הראשונה מלא שם + טלפון. מומלץ אחרי הפתיחה: תפריט הדפדפן ← *"הוספה למסך הבית"* — וזה ייראה ויעבוד כמו אפליקציה. 📱';
 }
 function fillInvite(){var t=document.getElementById('invite-text');if(t&&!t.value)t.value=inviteDefault();}

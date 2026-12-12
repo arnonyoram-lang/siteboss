@@ -28,6 +28,8 @@ jobs:
         run: |
           mkdir _site
           cp index.html siteboss.html manifest.json sw.js _site/
+          # סיור היכרות: צילומי מסך + סרטוני הדרכה (בלי קבצי עבודה)
+          if [ -d tour ]; then mkdir _site/tour && cp tour/*.webp tour/*.mp4 tour/*.jpg _site/tour/ 2>/dev/null || true; fi
           cmp index.html siteboss.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
