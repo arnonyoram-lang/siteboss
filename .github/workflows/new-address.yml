@@ -1,0 +1,37 @@
+# כתובת למנהלים חדשים: https://siteboss.good-people.co.il (מאגר arnonyoram-lang/siteboss-app)
+# אותו קוד בדיוק — כל push ל-master נשלח לשני המאגרים (ראה CLAUDE.md, "שתי כתובות").
+# במאגר המקורי (arnonyoram-lang/siteboss = הכתובת של המנהלים הקיימים, כולל מחמוד) העבודה הזו מדולגת,
+# והאתר שם ממשיך להיבנות כמו תמיד מ-master. אסור להוסיף למאגר המקורי קובץ CNAME או כתובת משלו —
+# זה מפנה את הכתובת הישנה לחדשה, והנתונים של המנהלים (שבטלפון, לפי כתובת) נשארים מאחור.
+name: new-address-deploy
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.repository == 'arnonyoram-lang/siteboss-app'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy app files only (no admin page, no docs)
+        run: |
+          mkdir _site
+          cp index.html siteboss.html manifest.json sw.js _site/
+          cmp index.html siteboss.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
