@@ -20,6 +20,15 @@
 - עמוד ניהול (לבעלים בלבד): https://arnonyoram-lang.github.io/siteboss/admin.html
 - כל push ל-master מתעדכן אוטומטית (דקה-שתיים).
 
+
+### שתי כתובות (מ-12.12.2026) — **לקרוא לפני כל שינוי באירוח**
+- **הכתובת הישנה** `https://arnonyoram-lang.github.io/siteboss/` — המנהלים הקיימים (כולל מחמוד). מאגר `arnonyoram-lang/siteboss`, אתר מ-`master` (legacy). **אסור להוסיף כאן קובץ `CNAME` או כתובת בהגדרות** — GitHub יפנה לכתובת החדשה, והנתונים שבטלפון (נשמרים לפי כתובת) יישארו מאחור. צילומי מסמכי העובדים קיימים רק שם.
+- **הכתובת החדשה** `https://siteboss.good-people.co.il` — למנהלים חדשים / הפצה רחבה. מאגר ציבורי `arnonyoram-lang/siteboss-app`, אתר דרך Actions (`.github/workflows/new-address.yml` — רץ רק במאגר הזה, במאגר הישן מדולג). הכתובת מוגדרת בהגדרות המאגר (לא קובץ). עולים רק `index.html`, `siteboss.html`, `manifest.json`, `sw.js` — **עמוד הניהול נשאר רק בכתובת הישנה**. מדיניות הפריסה של סביבת `github-pages` שם מתירה את `master`.
+- **`git push origin master` דוחף לשני המאגרים** (שני `pushurl` ב-`.git/config` של המחשב הזה). ממקום אחר: לדחוף גם ל-`https://github.com/arnonyoram-lang/siteboss-app.git`. אחרי העלאה — לבדוק את שתי הכתובות.
+- כל כתובת = אי נפרד בטלפון. מנהל קיים עובר רק אם ירצה: "כניסה עם מספר הטלפון" + קוד SMS בכתובת החדשה (מחזיר הכול חוץ מצילומי מסמכי העובדים, עד שיעלו לענן).
+- **נבדק 12.12.2026:** הכתובת הישנה אחרי השינוי — 5 הקבצים זהים בבייטים, 200 בלי הפניה, הגדרות האתר לא השתנו; העותק החדש זהה בבייטים לישן.
+- **ממתין ליורם:** רשומת `CNAME` בשם `siteboss` אצל Galcomm → `arnonyoram-lang.github.io` (כמו `madrich`; לא לגעת ברשומות המייל); ב-Firebase: `Authentication → Settings → Authorized domains` להוסיף את הכתובת; ב-Google Cloud: להוסיף `https://siteboss.good-people.co.il/*` לאתרים המותרים של מפתח הדפדפן (המפתח מוגבל לכתובות — בלי זה אין ענן בכתובת החדשה). **אחר כך (אני):** לבדוק שהכתובת עונה, להדליק HTTPS (`gh api -X PUT repos/arnonyoram-lang/siteboss-app/pages -F https_enforced=true`), בדיקת הרשמה + SMS שם, ורק אז `APP_LINK` ב-`admin.html` לכתובת החדשה.
+- **הסדר שסוכם לפני הפצה רחבה:** (1) הכתובת החדשה + בדיקת SMS של יורם בה; (2) סגירת שלב 1 — מחמוד מאומת, פרסום `firestore-next.rules`, SMS לישראל בלבד + התראת תקציב; (3) שלב 2 "צריך משהו?"; (4) מהשלב השלישי: יומן תקלות + בדיקה אוטומטית לפני כל העלאה + מדדי שימוש; (5) עו"ד על דף הפרטיות; (6) הפצה בהדרגה — 10–20 מנהלים לשבועיים ואז לרבים; (7) אחר כך: צילומי מסמכי העובדים לענן → אפשרות מעבר למנהלים הקיימים.
 ## ארכיטקטורת נתונים (חשוב!)
 - **כרגע: 100% localStorage, אפס שרת.** כל מכשיר = אי מבודד.
 - מפתחות localStorage: `sb_settings`, `sb_journals`, `sb_defects`, `sb_safety`, `dk_journal_serial`, `dk_messages`, `dk_msg_lastread`, `dk_jnl_draft` (טיוטת יומן יומית), `dk_usage` (מונה שימוש למיון כפתורי בית), `pres_YYYY-MM-DD`, `dk_reminders`, `dk_permits`, `dk_incidents`, `dk_onboard`, `dk_features`, `dk_user_prefs`, `dk_sync_queue` (תור רשומות שנשמרו בלי קליטה→נשלח כשחוזרת רשת), `dk_onboard_tip` (טיפ ראשון הוצג).
