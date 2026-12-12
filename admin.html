@@ -168,6 +168,8 @@ textarea{min-height:90px;resize:vertical;line-height:1.6;}
     <div class="stat"><div class="num" id="st-msgs">0</div><div class="lbl">הודעות שנשלחו</div></div>
   </div>
 
+  <div class="card" id="usage-summary" style="display:none;"></div>
+
   <div id="main-grid" style="display:none;">
     <div class="card" style="border-top:4px solid var(--green);">
       <h2>📨 הזמנת מנהלי עבודה</h2>
@@ -453,6 +455,7 @@ function loadUsers(){
       var today=new Date().toISOString().slice(0,10);
       document.getElementById('st-today').textContent = USERS.filter(function(u){ return u.lastSeen && String(u.lastSeen).slice(0,10)===today; }).length;
       document.getElementById('st-verified').textContent = USERS.filter(function(u){ return !!u.verified; }).length;
+      renderUsageSummary();
       renderUsers();
     }, function(e){ console.error('users listener', e); });
   }catch(e){ console.error(e); }
@@ -686,7 +689,35 @@ function usageLine(u){
   if(os) parts.push(os+(x.standalone?' (במסך הבית)':''));
   var warn = (x.os==='ios' && !x.standalone)
     ? ' <span title="באייפון, אפליקציה שלא נוספה למסך הבית — הדפדפן עלול למחוק את הנתונים אחרי שבוע בלי שימוש" style="font-size:11px;font-weight:700;color:#b3261e;background:#fdecea;border-radius:10px;padding:1px 7px;">⚠️ אייפון בלי מסך הבית</span>' : '';
-  return '<div class="meta" style="margin-top:3px;">'+esc(parts.join(' · '))+warn+'<span style="opacity:.6;"> · גרסה '+esc(x.ver||'')+' · '+esc(x.day||'')+'</span></div>';
+  return '<div class="meta" style="margin-top:3px;">'+esc(parts.join(' · '))+warn+'<span style="opacity:.6;"> · גרסה '+esc(x.ver||'')+' · '+esc(x.day||'')+'</span></div>'+modsLine(u);
+}
+// אילו מסכים המנהל פותח (מונה בטלפון שלו — כל פתיחה של מסך, מצטבר מאז שהמונה נוסף ביוני 2026)
+function modLabels(){ var l={}; ADV_FEATURES.forEach(function(f){ l[f.k]=f.l; }); return l; }
+function modsLine(u){
+  var m=(u.usage&&u.usage.mods)||{}, lab=modLabels();
+  var used=Object.keys(m).filter(function(k){ return m[k]>0; }).sort(function(a,b){ return m[b]-m[a]; });
+  var off=ADV_FEATURES.filter(function(f){ return /^mod/.test(f.k) && featEff(u.features,f.k) && !(m[f.k]>0); }).map(function(f){ return f.l; });
+  if(!used.length && !off.length) return '';
+  return '<div class="meta" style="margin-top:2px;">'
+    +(used.length?'🖐️ פותח הכי הרבה: '+esc(used.map(function(k){ return (lab[k]||k)+' '+m[k]; }).join(' · ')):'')
+    +(off.length?'<span style="opacity:.7;">'+(used.length?' · ':'')+'דלוק ולא נפתח אף פעם: '+esc(off.join(', '))+'</span>':'')
+    +'</div>';
+}
+// סיכום לכל המנהלים: כמה מנהלים משתמשים בכל מסך (פתחו אותו 3 פעמים ומעלה) — בסיס להחלטה מה בחבילה הבסיסית
+function renderUsageSummary(){
+  var el=document.getElementById('usage-summary'); if(!el) return;
+  var withU=USERS.filter(function(u){ return u.usage&&u.usage.mods; });
+  if(!withU.length){ el.style.display='none'; return; }
+  var lab=modLabels(), cnt={}, on={};
+  ADV_FEATURES.forEach(function(f){ if(!/^mod/.test(f.k)) return; cnt[f.k]=0; on[f.k]=0;
+    withU.forEach(function(u){ if((u.usage.mods[f.k]||0)>=3) cnt[f.k]++; if(featEff(u.features,f.k)) on[f.k]++; }); });
+  var keys=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a] || on[b]-on[a]; });
+  el.style.display='';
+  el.innerHTML='<h2 style="margin-bottom:6px;">🖐️ באילו מסכים המנהלים משתמשים</h2>'
+    +'<div style="font-size:13px;color:var(--sub);margin-bottom:10px;">מתוך '+withU.length+' מנהלים ששלחו נתוני שימוש. "משתמשים" = פתחו את המסך 3 פעמים ומעלה. "דלוק" = המסך מופיע אצלם בבית.</div>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px;">'
+    +keys.map(function(k){ return '<span style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:13px;"><b>'+esc(lab[k]||k)+'</b> · '+cnt[k]+' משתמשים · '+on[k]+' דלוק</span>'; }).join('')
+    +'</div>';
 }
 // 9 הספרות האחרונות של טלפון — כך כללי הענן מזהים את הנמען מול הטלפון המאומת שלו (בלי תלות ב-0 / 972)
 function last9(id){ var d=String(id||'').replace(/\D/g,''); return d.length>=9 ? d.slice(-9) : d; }
