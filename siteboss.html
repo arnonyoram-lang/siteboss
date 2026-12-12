@@ -1161,6 +1161,86 @@ label{display:block;font-size:14px;font-weight:700;color:var(--text);margin-bott
   </div>
 </div>
 <div id="toast"></div><script>
+// ===== אבחון (12.12.2026): יומן תקלות אוטומטי + מדדי שימוש יומיים =====
+// תקלה בטלפון של מנהל → נשמרת בתור קטן בטלפון → עולה לענן (אוסף feedback, kind:'error') → "⚙️ תקלות אוטומטיות" בעמוד הניהול.
+// עד 5 דיווחים ביום למכשיר, כל תקלה פעם אחת ביום. בלי תוכן רשומות — רק הודעת השגיאה, איפה, ומסך.
+var DK_VER='2026.12.12-3';
+function dkOS(){var u=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return 'ios';if(/Android/i.test(u))return 'android';return 'desktop';}
+function dkStandalone(){try{return !!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);}catch(e){return false;}}
+function _dkDay(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+var DK_ERR_IGNORE=/permission-denied|insufficient permissions|Failed to fetch|NetworkError|Load failed|network error|ResizeObserver loop|^Script error\.?$|navigator\.vibrate|The operation was aborted|AbortError|QuotaExceeded.*dk_err/i;
+var _dkErrSession=0;
+function dkReportError(code,msg,where,stack){
+  try{
+    msg=String(msg||'').slice(0,300);if(!msg||DK_ERR_IGNORE.test(msg))return;
+    if(_dkErrSession>=5)return;
+    var day=_dkDay(),st={};try{st=JSON.parse(localStorage.getItem('dk_err_sent')||'{}')||{};}catch(_){}
+    if(st.day!==day)st={day:day,n:0,k:{}};
+    var key=(code+'|'+msg+'|'+(where||'')).slice(0,180);
+    if(st.k[key]||st.n>=5)return;
+    st.k[key]=1;st.n++;_dkErrSession++;
+    try{localStorage.setItem('dk_err_sent',JSON.stringify(st));}catch(_){}
+    var s={};try{s=JSON.parse(localStorage.getItem('sb_settings')||'{}')||{};}catch(_){}
+    var a=document.querySelector('.screen.active'),id=Date.now();
+    var e={id:id,ts:id,kind:'error',type:'auto',code:String(code||'error'),msg:msg,where:String(where||'').slice(0,200),stack:String(stack||'').slice(0,1500),
+      screen:a?a.id:'',ver:DK_VER,os:dkOS(),standalone:dkStandalone(),lang:(window.APP&&APP.lang)||s.lang||'',online:navigator.onLine!==false,
+      owner:String(s.managerPhone||'').replace(/\D/g,''),ownerName:s.managerName||'',project:s.projectName||'',date:new Date(id).toISOString(),status:'new'};
+    var q=[];try{q=JSON.parse(localStorage.getItem('dk_err_q')||'[]')||[];}catch(_){}
+    q.push(e);if(q.length>10)q=q.slice(-10);
+    var queued=false;try{localStorage.setItem('dk_err_q',JSON.stringify(q));queued=true;}catch(_){}
+    if(queued)setTimeout(dkFlushErrors,0);else if(window._dkSaveErr)window._dkSaveErr(e);   // זיכרון מלא — שולחים ישר
+  }catch(_){}
+}
+var _dkErrFlushing=false;
+function dkFlushErrors(){
+  if(_dkErrFlushing||!window._dkSaveErr||navigator.onLine===false)return;
+  var q=[];try{q=JSON.parse(localStorage.getItem('dk_err_q')||'[]')||[];}catch(_){}
+  if(!q.length)return;
+  _dkErrFlushing=true;
+  Promise.all(q.map(function(e){return window._dkSaveErr(e).then(function(ok){return ok?null:e;});})).then(function(left){
+    left=left.filter(Boolean);
+    var now=[];try{now=JSON.parse(localStorage.getItem('dk_err_q')||'[]')||[];}catch(_){}
+    var sent={};q.forEach(function(e){sent[e.id]=1;});
+    var keep=left.concat(now.filter(function(e){return !sent[e.id];})).slice(-10);
+    try{if(keep.length)localStorage.setItem('dk_err_q',JSON.stringify(keep));else localStorage.removeItem('dk_err_q');}catch(_){}
+    _dkErrFlushing=false;
+  },function(){_dkErrFlushing=false;});
+}
+window.addEventListener('error',function(ev){
+  if(!ev||ev.target&&ev.target!==window&&ev.target.tagName)return;   // תמונה/קובץ שלא נטען — לא תקלה בקוד
+  if(ev.filename&&ev.filename.indexOf(location.origin)!==0)return;    // סקריפט חיצוני (ספריית הענן, תוסף, דפדפן של אפליקציה) — לא הקוד שלנו
+  dkReportError('js',ev.message,(ev.filename||'').split('/').pop()+':'+(ev.lineno||0)+':'+(ev.colno||0),ev.error&&ev.error.stack);
+});
+window.addEventListener('unhandledrejection',function(ev){
+  var r=ev&&ev.reason;if(!r)return;
+  if(r.name==='FirebaseError'||(r.code&&/^(auth|storage|firestore|permission|unavailable)/.test(String(r.code))))return;   // תקלות רשת/הרשאה צפויות
+  var st=String(r.stack||'');if(st&&!/siteboss\.html|index\.html|\/siteboss\/|\/(\?|$)/.test(st)&&st.indexOf(location.pathname)<0)return;
+  dkReportError('promise',r.message||String(r),'',st);
+});
+window.addEventListener('online',function(){dkFlushErrors();});
+// ימים שהאפליקציה נפתחה (30 אחרונים) — למדד "נפתח X מתוך 30 ימים"
+function dkMarkActiveDay(){
+  try{var d=_dkDay(),a=JSON.parse(localStorage.getItem('dk_active_days')||'[]')||[];
+    if(a.indexOf(d)<0){a.push(d);var lim=new Date(Date.now()-30*864e5);var ls=lim.getFullYear()+'-'+('0'+(lim.getMonth()+1)).slice(-2)+'-'+('0'+lim.getDate()).slice(-2);
+      a=a.filter(function(x){return x>ls;});localStorage.setItem('dk_active_days',JSON.stringify(a));}}catch(_){}
+}
+function _dkCount(k){try{var v=localStorage.getItem(k);if(!v)return 0;var a=JSON.parse(v);return Array.isArray(a)?a.length:0;}catch(_){return 0;}}
+// מונים לענן פעם ביום (במסמך המנהל, שדה usage). רק מספרים — בלי תוכן.
+function dkUsageForCloud(){
+  try{
+    var day=_dkDay();if(localStorage.getItem('dk_usage_sent')===day)return null;
+    var defOpen=0;try{(JSON.parse(localStorage.getItem('sb_defects')||'[]')||[]).forEach(function(d){if(d&&d.status!=='fixed'&&d.status!=='done')defOpen++;});}catch(_){}
+    var obs=0,ob=[];try{ob=JSON.parse(localStorage.getItem('dk_onboard')||'[]')||[];}catch(_){}
+    var pres=0;for(var i=0;i<localStorage.length;i++){if((localStorage.key(i)||'').indexOf('pres_')===0)pres++;}
+    var days=[];try{days=JSON.parse(localStorage.getItem('dk_active_days')||'[]')||[];}catch(_){}
+    var mods={};try{mods=JSON.parse(localStorage.getItem('dk_usage')||'{}')||{};}catch(_){}
+    return {day:day,ver:DK_VER,os:dkOS(),standalone:dkStandalone(),activeDays30:days.length,
+      journals:_dkCount('sb_journals'),defects:_dkCount('sb_defects'),defectsOpen:defOpen,safety:_dkCount('sb_safety'),
+      workers:ob.length,trainings:_dkCount('dk_trainings'),incidents:_dkCount('dk_incidents'),permits:_dkCount('dk_permits'),
+      equipment:_dkCount('dk_equipment'),presenceDays:pres,mods:mods,verified:!!localStorage.getItem('dk_phone_verified')};
+  }catch(_){return null;}
+}
+function dkUsageSent(day){try{localStorage.setItem('dk_usage_sent',day);}catch(_){}}
 const STRINGS={
 he:{appTagline:'ניהול אתר הבנייה — הכל במקום אחד',
 regWelcome:'ברוך הבא 👋',regSub:'מלא פרטים פעם אחת — נשמרים לתמיד',
@@ -1463,12 +1543,14 @@ function saveJSON(k,v){
   if(vc&&DKV&&DKV.ok){
     if(_dkvSave(k,vc,v))return true;
     try{toast(APP.lang==='ar'?'⚠️ الذاكرة ممتلئة — احذف تقارير قديمة':'⚠️ הזיכרון מלא — מחק דוחות ישנים',5000);}catch(_){}
+    dkReportError('storage-full','storage full (vault path)',k);
     return false;
   }
   try{localStorage.setItem(k,JSON.stringify(v));return true;}
   catch(e){
     if(_freeSpace()){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e2){}}
     try{toast(APP.lang==='ar'?'⚠️ الذاكرة ممتلئة — احذف تقارير قديمة':'⚠️ הזיכרון מלא — מחק דוחות ישנים',5000);}catch(_){}
+    dkReportError('storage-full','storage full',k);
     return false;
   }
 }
@@ -4812,6 +4894,7 @@ function renderLegal(){
     +'<p>SiteBoss היא אפליקציה למנהלי עבודה באתרי בנייה. בעל השירות ובעל מאגר המידע: <b>יורם ארנון</b>. לכל שאלה או בקשה — כפתור "❓ עזרה ופנייה למשרד" במסך הבית.</p>'
     +'<h3>מה נאסף</h3>'
     +'<p>פרטי ההרשמה: שם, טלפון, חברה, פרויקט ושפה. התיעוד שאתה יוצר: יומני עבודה, ליקויים, בדיקות בטיחות (כולל מיקום GPS בזמן הבדיקה), נוכחות, אירועים, היתרים, כלים, תמונות וחתימות. אם הופעלה אצלך קליטת עובדים — גם פרטי העובדים: שם, מספר תעודה, טלפון, קבלן וחתימות. צילומי המסמכים והתמונות של העובדים נשמרים רק בטלפון שלך.</p>'
+    +'<p>בנוסף נאספים נתוני שימוש כלליים — כמה רשומות יש, בכמה ימים האפליקציה נפתחה, סוג הטלפון והגרסה — ודיווח אוטומטי על תקלות, כדי לתקן ולשפר. בלי תוכן הרשומות.</p>'
     +'<h3>איפה זה נשמר</h3>'
     +'<p>בטלפון שלך. אחרי אימות החשבון בקוד SMS — גם בענן של Google Firebase (שרתים באירופה ובמקומות נוספים בעולם), לגיבוי ולהחזרת הנתונים בטלפון חדש. בלי אימות — הנתונים נשמרים רק בטלפון, ואם הטלפון אובד הם אובדים.</p>'
     +'<h3>מי רואה ולמה</h3>'
@@ -4826,6 +4909,7 @@ function renderLegal(){
     +'<p>SiteBoss تطبيق لمدراء العمل في مواقع البناء. صاحب الخدمة وصاحب قاعدة البيانات: <b>يورام أرنون</b>. لأي سؤال أو طلب — زر "❓ مساعدة وتواصل مع المكتب" في الشاشة الرئيسية.</p>'
     +'<h3>ما الذي نجمعه</h3>'
     +'<p>تفاصيل التسجيل: الاسم، الهاتف، الشركة، المشروع واللغة. التوثيق الذي تنشئه: يوميات العمل، العيوب، فحوصات السلامة (بما في ذلك موقع GPS وقت الفحص)، الحضور، الحوادث، التصاريح، المعدات، الصور والتوقيعات. إذا فُعّل لديك استقبال العمّال — أيضاً تفاصيل العمّال: الاسم، رقم الوثيقة، الهاتف، المقاول والتوقيعات. صور مستندات العمّال وصورهم تُحفظ في هاتفك فقط.</p>'
+    +'<p>إضافة إلى ذلك تُجمع بيانات استخدام عامة — عدد السجلات، عدد الأيام التي فُتح فيها التطبيق، نوع الهاتف والإصدار — وتبليغ تلقائي عن الأعطال، للإصلاح والتحسين. بدون محتوى السجلات.</p>'
     +'<h3>أين تُحفظ</h3>'
     +'<p>في هاتفك. بعد توثيق الحساب برمز SMS — أيضاً في سحابة Google Firebase (خوادم في أوروبا وأماكن أخرى في العالم)، للنسخ الاحتياطي ولاستعادة البيانات في هاتف جديد. بدون توثيق — البيانات في الهاتف فقط، وإذا ضاع الهاتف تضيع.</p>'
     +'<h3>من يرى ولماذا</h3>'
@@ -4882,6 +4966,7 @@ function warnNoStorage(){
 }
 function _init(){
   if(!storageWorks()){ warnNoStorage(); }
+  dkMarkActiveDay();
   // Service Worker — מבטיח שכל מנהל מקבל את הגרסה העדכנית (network-first), גם כ-PWA במסך הבית
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
   APP.settings=loadJSON('sb_settings',{})||{};
@@ -4973,7 +5058,7 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
     function upsert(data){
       var id = (data.phone||'').replace(/\D/g,'') || ('u'+Date.now());
       // .catch — כשל הרשאה/רשת לא שובר כלום (אחרי הקשחת הכללים: מי שלא אימת לא מעדכן פרופיל קיים)
-      return setDoc(doc(db,'managers',id), Object.assign({}, data, { lastSeen: new Date().toISOString() }), { merge:true }).catch(function(){});
+      return setDoc(doc(db,'managers',id), Object.assign({}, data, { lastSeen: new Date().toISOString() }), { merge:true }).then(function(){ return true; }, function(){ return false; });
     }
     window._dkRegister = upsert;
     window._dkSync = upsert;
@@ -4983,7 +5068,16 @@ if (FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) {
       return getDoc(doc(db,'managers',id)).then(function(s){return s.exists()?s.data():null;}).catch(function(){return null;});
     };
     // סנכרון אוטומטי של המשתמש הרשום ברגע ש-Firebase מוכן (פותר מקרה שבו init רץ לפני שהמודול נטען)
-    try{ var _st=JSON.parse(localStorage.getItem('sb_settings')||'{}'); if(_st&&_st.managerName){ upsert({name:_st.managerName,phone:_st.managerPhone,company:_st.companyName,project:_st.projectName,lang:_st.lang||'he'}); } }catch(e){}
+    try{ var _st=JSON.parse(localStorage.getItem('sb_settings')||'{}'); if(_st&&_st.managerName){
+      var _ud={name:_st.managerName,phone:_st.managerPhone,company:_st.companyName,project:_st.projectName,lang:_st.lang||'he'};
+      var _us=(window.dkUsageForCloud&&dkUsageForCloud())||null; if(_us) _ud.usage=_us;
+      upsert(_ud).then(function(ok){ if(ok&&_us&&window.dkUsageSent) dkUsageSent(_us.day); });
+    } }catch(e){}
+    // יומן תקלות: שליחה לאוסף feedback (מותר לכל מחובר; רק הבעלים קורא). לא מקפיץ את הודעת "לא נשמר בענן".
+    window._dkSaveErr = function(e){
+      try{ return setDoc(doc(db,'feedback',(e.owner||'x')+'_err_'+e.id), e).then(function(){ return true; }, function(){ return false; }); }catch(x){ return Promise.resolve(false); }
+    };
+    try{ setTimeout(function(){ if(window.dkFlushErrors) dkFlushErrors(); }, 1500); }catch(e){}
 
     // שמירת/מחיקת רשומה (יומן/ליקוי/בטיחות) ב-Firestore — משויך למנהל
     window._dkSaveDoc = function(coll, id, data){
