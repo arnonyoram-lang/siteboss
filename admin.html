@@ -444,7 +444,7 @@ function loadUsers(){
   try{
     _usersUnsub = onSnapshot(collection(db,'managers'), function(snap){
       USERS=[];
-      snap.forEach(function(d){ USERS.push(Object.assign({id:d.id}, d.data())); });
+      snap.forEach(function(d){ USERS.push(Object.assign({}, d.data(), {id:d.id})); });
       document.getElementById('st-users').textContent = USERS.length;
       var weekAgo = Date.now() - 7*864e5;
       var active = USERS.filter(function(u){
@@ -472,14 +472,14 @@ window.renderUsers = function(){
   filtered.forEach(function(u){
     var init=(u.name||'?').trim().charAt(0);
     var sel=SELECTED.has(u.id)?' sel':'';
-    h+='<div class="user-row'+sel+'" onclick="openManagerReports(\''+u.id+'\')" title="לחץ לצפייה בדוחות">'
+    h+='<div class="user-row'+sel+'" onclick="openManagerReports(\''+jsq(u.id)+'\')" title="לחץ לצפייה בדוחות">'
       +'<div class="ava">'+esc(init)+'</div>'
       +'<div class="info"><div class="nm">'+esc(u.name||'ללא שם')+' <span style="font-size:12px;color:var(--blue);font-weight:600;">📋 דוחות</span>'
       +(u.verified?' <span title="אימת את הטלפון בקוד SMS — הנתונים שלו מגובים בענן" style="font-size:11px;font-weight:700;color:#1e7d32;background:#e6f4ea;border-radius:10px;padding:1px 7px;">✅ מאומת</span>':' <span title="לא אימת בקוד SMS — הנתונים שלו רק בטלפון" style="font-size:11px;font-weight:700;color:#8a5a00;background:#fff4dc;border-radius:10px;padding:1px 7px;">לא מאומת</span>')
       +(u.consentOffers===true?' <span title="הסכים לקבל פניות עם הצעות עבודה, מנהלי עבודה ועובדים" style="font-size:11px;font-weight:700;color:#3b3bd1;background:#ecebff;border-radius:10px;padding:1px 7px;">📣 מסכים לפניות</span>':'')
       +'</div>'
       +'<div class="meta">'+esc([u.company,u.project,u.phone].filter(Boolean).join(' · ')||'—')+'</div>'+usageLine(u)+'</div>'
-      +'<div class="chk" onclick="event.stopPropagation();toggleUser(\''+u.id+'\')" title="בחר לשליחת הודעה">'+(sel?'✓':'')+'</div></div>';
+      +'<div class="chk" onclick="event.stopPropagation();toggleUser(\''+jsq(u.id)+'\')" title="בחר לשליחת הודעה">'+(sel?'✓':'')+'</div></div>';
   });
   list.innerHTML=h;
   updateSelCount();
@@ -532,11 +532,11 @@ function renderMgrFeatures(u){
   var bar=document.getElementById('rep-features');if(!bar)return;
   var feat=u.features||{};
   var h='<div class="rfb-title">⭐ פרופיל מהיר — קליק אחד מגדיר הכל</div><div class="rfb-chips" style="margin-bottom:10px;">';
-  PROFILES.forEach(function(p){h+='<div class="rfb-chip prof" onclick="applyMgrProfile(\''+u.id+'\',\''+p.id+'\')">'+p.l+'</div>';});
+  PROFILES.forEach(function(p){h+='<div class="rfb-chip prof" onclick="applyMgrProfile(\''+jsq(u.id)+'\',\''+p.id+'\')">'+p.l+'</div>';});
   h+='</div><div class="rfb-title">כיוון ידני (הדלק/כבה כל פיצ\'ר)</div><div class="rfb-chips">';
   ADV_FEATURES.forEach(function(f){
     var on=featEff(feat,f.k);
-    h+='<div class="rfb-chip'+(on?' on':'')+'" onclick="toggleMgrFeature(\''+u.id+'\',\''+f.k+'\','+(!on)+')">'+(on?'✓ ':'')+f.l+'</div>';
+    h+='<div class="rfb-chip'+(on?' on':'')+'" onclick="toggleMgrFeature(\''+jsq(u.id)+'\',\''+f.k+'\','+(!on)+')">'+(on?'✓ ':'')+f.l+'</div>';
   });
   bar.innerHTML=h+'</div>';
 }
@@ -598,11 +598,11 @@ function renderRep(){
   arr.forEach(function(r){
     var d=r.date?new Date(r.date).toLocaleDateString('he-IL',{year:'numeric',month:'long',day:'numeric'}):'';
     if(_repTab==='journals'){
-      var tot=0;if(r.workers)r.workers.forEach(function(w){tot+=w.qty;});
+      var tot=0;if(r.workers)r.workers.forEach(function(w){tot+=Number(w&&w.qty)||0;});
       var appr=r.supervisorApproval?'<span class="rc-badge bg-green">✅ מאושר פיקוח</span>':'<span class="rc-badge bg-orange">ממתין לאישור</span>';
-      h+='<div class="rep-card"><div class="rc-top"><span class="rc-date">'+(r.serial?'יומן #'+pad(r.serial)+' · ':'')+d+'</span>'+appr+'</div>'
+      h+='<div class="rep-card"><div class="rc-top"><span class="rc-date">'+(r.serial?'יומן #'+esc(pad(r.serial))+' · ':'')+d+'</span>'+appr+'</div>'
         +'<div class="rc-text">'+esc(r.text||'')+'</div>'
-        +'<div class="rc-meta">👷 '+tot+' פועלים'+(r.photoCount?' · 📷 '+r.photoCount+' תמונות':'')+'</div>'+photos(r)+'</div>';
+        +'<div class="rc-meta">👷 '+tot+' פועלים'+(r.photoCount?' · 📷 '+esc(r.photoCount)+' תמונות':'')+'</div>'+photos(r)+'</div>';
     } else if(_repTab==='defects'){
       var sevC=r.severity==='urgent'?'bg-red':r.severity==='low'?'bg-green':'bg-orange';
       var sevT=r.severity==='urgent'?'דחוף':r.severity==='low'?'נמוך':'רגיל';
@@ -731,7 +731,9 @@ function backfillAudience9(d){
     setDoc(d.ref, { audience9: m.audience.map(last9) }, { merge:true }).catch(function(){ delete _bf9[d.id]; });
   }catch(e){}
 }
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// מזהה שנכנס לתוך כפתור: כל תו שאינו אות, ספרה או _ - . @ + מוחלף בקוד, והכפתור מקבל בדיוק את אותו מזהה
+function jsq(s){return String(s==null?'':s).replace(/[^0-9A-Za-z_.@+-]/g,function(c){return '\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4);});}
 
 // ---------- ניווט בין תצוגות ----------
 window.showView = function(v){
@@ -803,7 +805,7 @@ async function loadFeedback(){
   el.innerHTML='<div class="empty">טוען...</div>';
   try{
     var snap=await getDocs(collection(db,'feedback'));
-    _FB=[];_ERR=[];snap.forEach(function(d){var x=Object.assign({_id:d.id},d.data());(x.kind==='error'?_ERR:_FB).push(x);});
+    _FB=[];_ERR=[];snap.forEach(function(d){var x=Object.assign({}, d.data(), {_id:d.id});(x.kind==='error'?_ERR:_FB).push(x);});
     _FB.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
     _ERR.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
     renderFeedback();
@@ -828,7 +830,7 @@ function renderFeedback(){
       +'<div class="rc-text">'+esc(f.text||'')+'</div>'
       +'<div class="rc-meta" style="display:flex;justify-content:space-between;align-items:center;">'
       +'<span>📞 '+esc(f.owner||'')+' · '+when+'</span>'
-      +(done?'<span class="rc-badge bg-green">✅ טופל</span>':'<button onclick="markFbDone(\''+f._id+'\')" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;">✅ סמן כטופל</button>')
+      +(done?'<span class="rc-badge bg-green">✅ טופל</span>':'<button onclick="markFbDone(\''+jsq(f._id)+'\')" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;">✅ סמן כטופל</button>')
       +'</div></div>';
   });
   el.innerHTML=h;
